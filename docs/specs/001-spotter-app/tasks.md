@@ -1,0 +1,60 @@
+# Tarefas 001: RaceSpotter
+
+- **Spec:** [spec.md](spec.md)
+- **Plano:** [plan.md](plan.md)
+
+Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fase.
+
+## F0: Fundação
+- [ ] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `LICENSE` (a definir), `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`
+- [ ] T002: Criar a solução e os projetos da §2 do plano, com `Directory.Build.props` (net10.0, nullable, TreatWarningsAsErrors, AOT analyzers, InvariantGlobalization=false)
+- [ ] T003: CI no GitHub Actions: build, testes e `publish -p:PublishAot=true` falhando com warning de trimming/AOT
+- [ ] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09)
+
+## F1: Núcleo do spotter (RF-01..08)
+- [ ] T010: Tipos do Core: `CarSample`, `TelemetryFrame` (pré-alocado), `SpotterEvent`, `SpotterOptions`
+- [ ] T011: Geometria: alinhamento pelo yaw do jogador, classificação de lado, histerese frente/trás e regra da fila indiana
+- [ ] T012: Estado por rival indexado por Id, com velocidade por Δpos/Δt real (corrige o bug do cache)
+- [ ] T013: Máquina de estados em tabela explícita (car, 3-wide, still there, clear, clear all round, oval inside/outside) com tempos padrão configuráveis
+- [ ] T014: Modo nativo `SideHint` (iRacing) usando a mesma máquina de estados
+- [ ] T015 [P]: Cenários de geometria em xUnit (por trás, pela frente, três lado a lado, fila indiana, pit)
+- [ ] T016 [P]: Teste CA-02 (troca de ordem da lista durante o overlap)
+- [ ] T017 [P]: `overlap_confirm_ms` e heading do rival (opcional por frame)
+- [ ] T018: Benchmark de `engine.Update` com 64 carros: < 5 µs e 0 B alocados
+
+## F2: Telemetria (RF-20, RF-05..07)
+- [ ] T020: `ITelemetrySource`, leitor de MMF por ponteiro com cópia versionada e detecção de jogo por processo (1 Hz)
+- [ ] T021: Recorder (`.rsrec`) e player de replay para os testes
+- [ ] T022: Adaptador **AMS2**: struct, `mSequenceNumber`, posição, yaw e velocidade do jogador, oponentes, pit e replay; documentar em `docs/telemetry/ams2.md`
+- [ ] T023 [P]: Adaptador **ACC**: 3 MMFs, `packetId`, ids dos carros e pit do jogador e dos rivais
+- [ ] T024 [P]: Adaptador **LMU**: `LMU_Data` com lock e dimensões do carro, se disponíveis
+- [ ] T025 [P]: Adaptador **iRacing**: irsdk (header, varBuf triplo, evento) e `CarLeftRight`
+- [ ] T026: Validação de layout/versão no `TryConnect`, com aviso em vez de ler lixo
+- [ ] T027: Benchmark de `adapter.Read` por jogo (0 B alocados)
+
+## F3: Áudio (RF-11..13, RNF-01/07)
+- [ ] T030: **Spike S-01**: saída WASAPI em AOT, NAudio vs `[GeneratedComInterface]`; decidir e registrar em `docs/adr/0001-audio-output.md`
+- [ ] T031: Ring SPSC `SpotterEvent` e thread de áudio com MMCSS
+- [ ] T032: Mixer com canal de voz único e interrupção por prioridade (≤ 10 ms)
+- [ ] T033: Carga de `.rspack`: manifesto (STJ source-gen), Opus → PCM com Concentus em segundo plano e tabela de fallback resolvida no load
+- [ ] T034 [P]: DSP de rádio (`RadioFx`: biquad, compressor, soft clip, ruído) e bips de início/fim
+- [ ] T035: Medição fim a fim do evento até o buffer WASAPI (p99 ≤ 30 ms)
+
+## F4: Voz e idiomas (RF-10, RF-14, RF-15)
+- [ ] T040: `catalog/spotter.json` com as chaves do spotter em pt-BR (com variações) e en
+- [ ] T041: PackTool `script`, `validate` e `build` (WAV → Opus → `.rspack`)
+- [ ] T042: PackTool `tts` (Piper como processo externo) e `normalize` (−16 LUFS)
+- [ ] T043: Verificar a licença dos modelos de voz Piper pt-BR e en escolhidos
+- [ ] T044: Gerar os pacotes `ptbr-piper` e `en-piper` com 100% de cobertura (CA-04)
+- [ ] T045: Guia para gravação humana (`docs/voice-packs/gravacao.md`): roteiro, formato e dicas de microfone
+
+## F5: UI (RF-16, RF-21, RF-22)
+- [ ] T050: Tray com status, ligar/desligar spotter, testar voz e sair
+- [ ] T051: Janela de configurações: jogo/perfil, pacote de voz, idioma, dispositivo, volume, tempos e rádio
+- [ ] T052: Persistência das configurações (JSON source-gen) por perfil de jogo
+- [ ] T053: Textos da UI em pt-BR e en com troca em tempo real
+
+## F6: Validação e release
+- [ ] T060: Rodar os benchmarks e registrar os resultados de RNF-01..08 em máquina de referência
+- [ ] T061: Teste manual nos 4 jogos (CA-03): roteiro em `docs/testes/manual.md`, executado por você
+- [ ] T062: Release 0.1.0 no GitHub com o executável AOT e os pacotes de voz como assets
