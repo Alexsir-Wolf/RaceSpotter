@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RaceSpotter.Core\RaceSpotter.Core.csproj" />
+    <ProjectReference Include="..\..\src\RaceSpotter.Telemetry\RaceSpotter.Telemetry.csproj" />
+    <ProjectReference Include="..\..\src\RaceSpotter.Audio\RaceSpotter.Audio.csproj" />
+  </ItemGroup>
+
+</Project>

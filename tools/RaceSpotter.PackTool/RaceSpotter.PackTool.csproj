@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>packtool</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RaceSpotter.Audio\RaceSpotter.Audio.csproj" />
+    <ProjectReference Include="..\..\src\RaceSpotter.Localization\RaceSpotter.Localization.csproj" />
+  </ItemGroup>
+
+</Project>

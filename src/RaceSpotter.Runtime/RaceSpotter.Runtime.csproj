@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\RaceSpotter.Core\RaceSpotter.Core.csproj" />
+    <ProjectReference Include="..\RaceSpotter.Telemetry\RaceSpotter.Telemetry.csproj" />
+    <ProjectReference Include="..\RaceSpotter.Audio\RaceSpotter.Audio.csproj" />
+    <ProjectReference Include="..\RaceSpotter.Localization\RaceSpotter.Localization.csproj" />
+  </ItemGroup>
+
+</Project>
