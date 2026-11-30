@@ -8,12 +8,12 @@
 | Camada | Escolha | Por quê |
 |---|---|---|
 | Runtime | .NET 10 LTS, **NativeAOT**, x64 | Startup rápido, executável único sem runtime (RNF-08/09) e sem JIT durante a corrida |
-| UI | Avalonia 11 (compiled bindings, sem reflexão) | Compatível com AOT; a janela é descarregada durante a corrida |
+| UI | Avalonia 12, interface montada em código C# (sem XAML) | Compatível com AOT, sem compilador de XAML nem reflexão; a janela é descarregada durante a corrida |
 | Serialização | System.Text.Json com source generator | Compatível com AOT; sem reflexão |
 | Opus | Concentus (C# puro) | Sem DLL nativa; usado só no carregamento e no PackTool |
 | Saída de áudio | WASAPI shared, orientado a evento, buffer de 10 ms | Atende RNF-01/07. A implementação sai do spike S-01 |
 | TTS | Piper, executado como processo externo só no PackTool | Offline e grátis; o app nunca roda TTS |
-| Testes | xUnit, BenchmarkDotNet | — |
+| Testes | xUnit v3 na Microsoft.Testing.Platform, BenchmarkDotNet | O `dotnet test` do .NET 10 exige a MTP |
 
 ## 2. Estrutura da solução
 
@@ -148,6 +148,8 @@ public interface ITelemetrySource : IDisposable {
 
 ## 7. UI (Avalonia)
 
+Design aprovado: [RaceSpotter — Interface](https://claude.ai/artifact/VPoA1GaWRj1ir8HSBHE69i) (Painel, Jogos, Spotter, Voz e idioma, Áudio e rádio, menu do tray).
+
 - **Tray** com status (jogo conectado e pacote ativo) e ações de ligar/desligar spotter e de testar a voz.
 - **Janela de configurações:** jogo/perfil, pacote de voz, idioma da UI, dispositivo de saída, volume, tempos do spotter e efeito de rádio.
 - **Textos da UI** em `Localization`, por JSON, com troca de idioma em tempo real (RF-16).
@@ -173,7 +175,7 @@ public interface ITelemetrySource : IDisposable {
 | Licença do Piper e das vozes | O Piper roda só no PackTool, como processo externo (o app não linka). Conferir a licença de cada modelo de voz antes de distribuir o pacote |
 | Layouts de MMF mudando com updates dos jogos | Validar o tamanho e a versão de cada struct no `TryConnect`; se não bater, avisar o usuário em vez de ler lixo |
 | Falta de máquina e jogos para testar os 4 títulos | Recorder + replay; o teste manual por jogo fica com você |
-| Avalonia em AOT (bindings) | Usar só compiled bindings; publicar com AOT no CI desde a primeira tela |
+| Avalonia em AOT (bindings) | Interface em código, sem bindings por reflexão; publicar com AOT no CI desde a primeira tela |
 
 ## 10. Fases
 
