@@ -6,10 +6,10 @@
 Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fase.
 
 ## F0: Fundação
-- [ ] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `LICENSE` (a definir), `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`
-- [ ] T002: Criar a solução e os projetos da §2 do plano, com `Directory.Build.props` (net10.0, nullable, TreatWarningsAsErrors, AOT analyzers, InvariantGlobalization=false)
-- [ ] T003: CI no GitHub Actions: build, testes e `publish -p:PublishAot=true` falhando com warning de trimming/AOT
-- [ ] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09)
+- [x] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`. **Pendente:** `LICENSE`, ainda a definir
+- [x] T002: Criar a solução e os projetos da §2 do plano, com `Directory.Build.props` (net10.0, nullable, TreatWarningsAsErrors, AOT analyzers, InvariantGlobalization=false)
+- [x] T003: CI no GitHub Actions: build, testes e `publish -p:PublishAot=true` falhando com warning de trimming/AOT
+- [ ] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09). O código está pronto; a medição sai da primeira execução da CI (a máquina local não tem o workload C++ exigido pelo NativeAOT)
 
 ## F1: Núcleo do spotter (RF-01..08)
 - [ ] T010: Tipos do Core: `CarSample`, `TelemetryFrame` (pré-alocado), `SpotterEvent`, `SpotterOptions`
