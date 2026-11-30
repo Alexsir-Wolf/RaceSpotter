@@ -9,7 +9,11 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`. **Pendente:** `LICENSE`, ainda a definir
 - [x] T002: Criar a solução e os projetos da §2 do plano, com `Directory.Build.props` (net10.0, nullable, TreatWarningsAsErrors, AOT analyzers, InvariantGlobalization=false)
 - [x] T003: CI no GitHub Actions: build, testes e `publish -p:PublishAot=true` falhando com warning de trimming/AOT
-- [ ] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09). O código está pronto; a medição sai da primeira execução da CI (a máquina local não tem o workload C++ exigido pelo NativeAOT)
+- [x] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09). Build AOT da CI, medido localmente em 2026-11-30:
+  - `RaceSpotter.exe`: 21,1 MB, mais 3 DLLs nativas do Avalonia/Skia (17,9 MB), 40 MB no total
+  - inicialização até o tray pronto: cerca de 160 ms com cache quente (591 ms na primeira execução)
+  - no tray, ocioso: working set de 58,6 MB, private bytes de 88,8 MB, 0 ms de CPU em 10 s
+  - não é um executável único: as DLLs nativas do Skia ficam ao lado do exe (ver RNF-09)
 
 ## F1: Núcleo do spotter (RF-01..08)
 - [ ] T010: Tipos do Core: `CarSample`, `TelemetryFrame` (pré-alocado), `SpotterEvent`, `SpotterOptions`
