@@ -78,7 +78,7 @@ Criar um app desktop Windows de **spotter por voz**: avisa carros ao lado, três
 | RNF-06 | Pausas de GC durante a sessão | nenhuma pausa > 1 ms atribuída ao caminho crítico |
 | RNF-07 | Interrupção de fala | uma mensagem do spotter interrompe a atual em ≤ 10 ms |
 | RNF-08 | Inicialização até ficar pronto | ≤ 1,5 s, sem contar o carregamento do pacote, que roda em segundo plano |
-| RNF-09 | Distribuição | executável único, sem exigir runtime instalado |
+| RNF-09 | Distribuição | instalador único (`Setup.exe`), sem pedir admin e sem exigir runtime instalado, com atualização automática; também um zip portátil |
 
 ## 5. Critérios de aceite
 

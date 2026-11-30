@@ -14,6 +14,7 @@
 | Saída de áudio | WASAPI shared, orientado a evento, buffer de 10 ms | Atende RNF-01/07. A implementação sai do spike S-01 |
 | TTS | Piper, executado como processo externo só no PackTool | Offline e grátis; o app nunca roda TTS |
 | Testes | xUnit v3 na Microsoft.Testing.Platform, BenchmarkDotNet | O `dotnet test` do .NET 10 exige a MTP |
+| Instalação e atualização | Velopack | `Setup.exe` único que inclui o exe AOT e as DLLs nativas do Avalonia; instala sem admin e se atualiza com deltas pequenos, o que importa quando um jogo muda o layout da telemetria |
 
 ## 2. Estrutura da solução
 

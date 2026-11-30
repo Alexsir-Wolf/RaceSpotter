@@ -61,4 +61,5 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 ## F6: Validação e release
 - [ ] T060: Rodar os benchmarks e registrar os resultados de RNF-01..08 em máquina de referência
 - [ ] T061: Teste manual nos 4 jogos (CA-03): roteiro em `docs/testes/manual.md`, executado por você
-- [ ] T062: Release 0.1.0 no GitHub com o executável AOT e os pacotes de voz como assets
+- [ ] T062: Empacotar com Velopack (`vpk pack`): `Setup.exe` único, zip portátil e feed de atualização; integrar `VelopackApp.Build().Run()` no início do app e a checagem de atualização no tray
+- [ ] T063: Release 0.1.0 no GitHub com o instalador, o zip portátil e os pacotes de voz como assets
