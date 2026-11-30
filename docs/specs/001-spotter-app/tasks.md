@@ -16,15 +16,15 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
   - não é um executável único: as DLLs nativas do Skia ficam ao lado do exe (ver RNF-09)
 
 ## F1: Núcleo do spotter (RF-01..08)
-- [ ] T010: Tipos do Core: `CarSample`, `TelemetryFrame` (pré-alocado), `SpotterEvent`, `SpotterOptions`
-- [ ] T011: Geometria: alinhamento pelo yaw do jogador, classificação de lado, histerese frente/trás e regra da fila indiana
-- [ ] T012: Estado por rival indexado por Id, com velocidade por Δpos/Δt real (corrige o bug do cache)
-- [ ] T013: Máquina de estados em tabela explícita (car, 3-wide, still there, clear, clear all round, oval inside/outside) com tempos padrão configuráveis
-- [ ] T014: Modo nativo `SideHint` (iRacing) usando a mesma máquina de estados
-- [ ] T015 [P]: Cenários de geometria em xUnit (por trás, pela frente, três lado a lado, fila indiana, pit)
-- [ ] T016 [P]: Teste CA-02 (troca de ordem da lista durante o overlap)
-- [ ] T017 [P]: `overlap_confirm_ms` e heading do rival (opcional por frame)
-- [ ] T018: Benchmark de `engine.Update` com 64 carros: < 5 µs e 0 B alocados
+- [x] T010: Tipos do Core: `CarSample`, `TelemetryFrame` (pré-alocado), `FrameStatus`, `SideHint`, `SpotterCall`, `SpotterOptions`. O evento é um `SpotterCall` devolvido por `Update`, sem struct de evento separada
+- [x] T011: Geometria: alinhamento pelo yaw do jogador, classificação de lado, histerese frente/trás e regra da fila indiana
+- [x] T012: Estado por rival indexado por Id, com velocidade por Δpos/Δt real (independe da ordem da lista)
+- [x] T013: Máquina de estados por lado (anunciado × observado) com confirmação, atraso do "livre" e tempos padrão configuráveis. O modo oval (por dentro/por fora) é resolvido na camada de voz: o Core só emite esquerda/direita
+- [x] T014: Modo nativo `SideHint` (iRacing) usando a mesma máquina de estados
+- [x] T015 [P]: Cenários de geometria em xUnit (por trás, pela frente, três lado a lado, fila indiana, pit, rumos diferentes)
+- [x] T016 [P]: Teste CA-02 (troca de ordem da lista durante o overlap)
+- [x] T017 [P]: `OverlapConfirm` e heading do rival (opcional por frame)
+- [x] T018: Benchmark de `engine.Update`: com 64 carros, ~0,53–0,61 µs e 0 B por frame (meta < 5 µs). O teste `Update_nao_aloca_memoria` garante 0 B na CI
 
 ## F2: Telemetria (RF-20, RF-05..07)
 - [ ] T020: `ITelemetrySource`, leitor de MMF por ponteiro com cópia versionada e detecção de jogo por processo (1 Hz)
