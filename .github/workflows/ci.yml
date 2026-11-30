@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build, testes e publicação AOT
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore RaceSpotter.slnx
+
+      - name: Build
+        run: dotnet build RaceSpotter.slnx -c Release --no-restore
+
+      # Código 8 = nenhum teste executado. Remover --ignore-exit-code quando a F1 trouxer os primeiros testes.
+      - name: Testes
+        run: dotnet test --solution RaceSpotter.slnx -c Release --no-build --ignore-exit-code 8
+
+      # Qualquer aviso de trimming/AOT vira erro (TreatWarningsAsErrors).
+      - name: Publicar app (NativeAOT)
+        run: dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app
+
+      - name: Medir tamanho e inicialização
+        shell: pwsh
+        run: |
+          $exe = Get-Item artifacts/publish/app/RaceSpotter.exe
+          $sizeMb = [math]::Round($exe.Length / 1MB, 1)
+          $files = (Get-ChildItem artifacts/publish/app -File | Where-Object Extension -ne '.pdb').Count
+          "## Publicação AOT" >> $env:GITHUB_STEP_SUMMARY
+          "| Métrica | Valor |" >> $env:GITHUB_STEP_SUMMARY
+          "|---|---|" >> $env:GITHUB_STEP_SUMMARY
+          "| RaceSpotter.exe | $sizeMb MB |" >> $env:GITHUB_STEP_SUMMARY
+          "| Arquivos publicados (sem .pdb) | $files |" >> $env:GITHUB_STEP_SUMMARY
+
+          # Inicialização até o tray ficar pronto (RNF-08). Runners podem não ter sessão de desktop: não bloqueia a CI.
+          try {
+            $probe = Join-Path $env:RUNNER_TEMP 'startup.txt'
+            $env:RACESPOTTER_STARTUP_PROBE = $probe
+            $p = Start-Process $exe.FullName -PassThru
+            if (-not $p.WaitForExit(20000)) { $p.Kill(); throw 'timeout' }
+            "| Inicialização até o tray | $(Get-Content $probe) ms |" >> $env:GITHUB_STEP_SUMMARY
+          } catch {
+            "| Inicialização até o tray | não medido no runner ($_) |" >> $env:GITHUB_STEP_SUMMARY
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racespotter-win-x64
+          path: |
+            artifacts/publish/app
+            !artifacts/publish/app/*.pdb
+          retention-days: 7

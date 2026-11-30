@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RaceSpotter.App/RaceSpotter.App.csproj" />
+    <Project Path="src/RaceSpotter.Audio/RaceSpotter.Audio.csproj" />
+    <Project Path="src/RaceSpotter.Core/RaceSpotter.Core.csproj" />
+    <Project Path="src/RaceSpotter.Localization/RaceSpotter.Localization.csproj" />
+    <Project Path="src/RaceSpotter.Runtime/RaceSpotter.Runtime.csproj" />
+    <Project Path="src/RaceSpotter.Telemetry/RaceSpotter.Telemetry.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RaceSpotter.Benchmarks/RaceSpotter.Benchmarks.csproj" />
+    <Project Path="tests/RaceSpotter.Core.Tests/RaceSpotter.Core.Tests.csproj" />
+    <Project Path="tests/RaceSpotter.Telemetry.Tests/RaceSpotter.Telemetry.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/RaceSpotter.PackTool/RaceSpotter.PackTool.csproj" />
+    <Project Path="tools/RaceSpotter.Recorder/RaceSpotter.Recorder.csproj" />
+  </Folder>
+</Solution>
