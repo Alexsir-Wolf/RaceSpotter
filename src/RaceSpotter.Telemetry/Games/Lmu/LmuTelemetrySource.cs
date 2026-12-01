@@ -19,7 +19,11 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 {
     private const int LockSpins = 4000;
 
+    /// <summary>Frames seguidos com dados impossíveis antes de declarar o layout incompatível.</summary>
+    internal const int ImplausibleFramesLimit = 10;
+
     private readonly LmuMapper _mapper = new();
+    private readonly LmuNames _names;
     private MemoryMappedFile? _dataMap;
     private MemoryMappedViewAccessor? _dataView;
     private MemoryMappedFile? _lockMap;
@@ -30,10 +34,24 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     private LmuSharedMemory* _memory;
     private LmuLockData* _lock;
     private double _lastElapsed = double.NaN;
+    private int _implausibleFrames;
+
+    public LmuTelemetrySource()
+        : this(LmuNames.Game)
+    {
+    }
+
+    /// <summary>Nomes alternativos dos objetos do jogo, para testes com memória sintética.</summary>
+    internal LmuTelemetrySource(LmuNames names)
+    {
+        _names = names;
+    }
 
     public GameId Game => GameId.LeMansUltimate;
 
     public bool IsConnected => _memory != null;
+
+    public bool IsLayoutIncompatible { get; private set; }
 
     public bool TryConnect()
     {
@@ -44,14 +62,23 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
         try
         {
-            var size = Unsafe.SizeOf<LmuSharedMemory>();
-            _dataMap = MemoryMappedFile.OpenExisting(LmuSharedMemory.MapName, MemoryMappedFileRights.Read);
-            _dataView = _dataMap.CreateViewAccessor(0, size, MemoryMappedFileAccess.Read);
-            _lockMap = MemoryMappedFile.OpenExisting(LmuSharedMemory.LockMapName, MemoryMappedFileRights.ReadWrite);
+            _dataMap = MemoryMappedFile.OpenExisting(_names.Data, MemoryMappedFileRights.Read);
+
+            // Mapeia o objeto inteiro para saber o tamanho publicado pelo jogo. Menor que o layout = versão
+            // diferente da conhecida: não ler (RN-23). A capacidade vem arredondada para a página de 4 KB.
+            _dataView = _dataMap.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+            if (_dataView.Capacity < Unsafe.SizeOf<LmuSharedMemory>())
+            {
+                Disconnect();
+                IsLayoutIncompatible = true;
+                return false;
+            }
+
+            _lockMap = MemoryMappedFile.OpenExisting(_names.Lock, MemoryMappedFileRights.ReadWrite);
             _lockView = _lockMap.CreateViewAccessor(0, Unsafe.SizeOf<LmuLockData>(), MemoryMappedFileAccess.ReadWrite);
-            _lockEvent = TryOpenEvent(LmuSharedMemory.LockEventName);
-            _holdEvent = TryOpenEvent(LmuSharedMemory.HoldEventName);
-            _dataEvent = TryOpenEvent(LmuSharedMemory.DataEventName);
+            _lockEvent = TryOpenEvent(_names.LockEvent);
+            _holdEvent = TryOpenEvent(_names.HoldEvent);
+            _dataEvent = TryOpenEvent(_names.DataEvent);
 
             byte* data = null;
             _dataView.SafeMemoryMappedViewHandle.AcquirePointer(ref data);
@@ -61,12 +88,15 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             _memory = (LmuSharedMemory*)(data + _dataView.PointerOffset);
             _lock = (LmuLockData*)(lockPtr + _lockView.PointerOffset);
             _lastElapsed = double.NaN;
+            _implausibleFrames = 0;
+            IsLayoutIncompatible = false;
             return true;
         }
         catch (Exception ex) when (ex is FileNotFoundException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // Jogo fechado, versão sem a interface, ou mapeamento menor que o layout esperado.
+            // Jogo fechado ou versão sem a interface.
             Disconnect();
+            IsLayoutIncompatible = false;
             return false;
         }
     }
@@ -98,7 +128,21 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
         try
         {
             ref var telemetry = ref _memory->Telemetry;
-            if (telemetry.ActiveVehicles == 0 || telemetry.ActiveVehicles > LmuSharedMemory.MaxVehicles)
+            if (!IsPlausible(_memory))
+            {
+                // Contagens fora do limite do SDK indicam campos em outros offsets (layout de outra versão).
+                // Exige vários frames seguidos para não reagir a um frame isolado.
+                if (++_implausibleFrames < ImplausibleFramesLimit)
+                {
+                    return ReadResult.NoNewData;
+                }
+
+                IsLayoutIncompatible = true;
+                return ReadResult.LayoutMismatch;
+            }
+
+            _implausibleFrames = 0;
+            if (telemetry.ActiveVehicles == 0)
             {
                 return ReadResult.NoNewData;
             }
@@ -151,6 +195,11 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     public void Dispose() => Disconnect();
 
+    /// <summary>Invariantes do layout: as contagens de carros nunca passam do máximo do SDK.</summary>
+    private static bool IsPlausible(LmuSharedMemory* memory) =>
+        memory->Telemetry.ActiveVehicles <= LmuSharedMemory.MaxVehicles
+        && (uint)memory->Scoring.ScoringInfo.NumVehicles <= LmuSharedMemory.MaxVehicles;
+
     private bool TryLock()
     {
         ref var busy = ref _lock->Busy;
@@ -187,4 +236,15 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             return null;
         }
     }
+}
+
+/// <summary>Nomes dos objetos de memória compartilhada e eventos do LMU.</summary>
+internal sealed record LmuNames(string Data, string Lock, string LockEvent, string HoldEvent, string DataEvent)
+{
+    public static LmuNames Game { get; } = new(
+        LmuSharedMemory.MapName,
+        LmuSharedMemory.LockMapName,
+        LmuSharedMemory.LockEventName,
+        LmuSharedMemory.HoldEventName,
+        LmuSharedMemory.DataEventName);
 }

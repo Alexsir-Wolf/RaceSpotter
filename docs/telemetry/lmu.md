@@ -43,3 +43,8 @@
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
 - **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
 - **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão.
+- **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere duas coisas:
+  - **Tamanho:** ao conectar, se o `LMU_Data` for menor que o layout esperado, nada é lido.
+  - **Plausibilidade:** se `ActiveVehicles` ou `mNumVehicles` passarem do máximo do SDK (104) por 10 frames seguidos, a leitura vira `LayoutMismatch`.
+
+  Nos dois casos, o Painel e o tray mostram "versão do jogo incompatível", e o app só tenta de novo 30 s depois. Testado com memória sintética em `LmuConnectionTests`.

@@ -156,9 +156,7 @@ internal sealed class App : Application
         }
 
         var status = _service.Status;
-        var line = status.PausedUntil is { } until ? Format("status.paused", until.ToString("t", System.Globalization.CultureInfo.CurrentCulture))
-            : status.Connected ? Format("status.connected", UiKit.GameName(status.Game))
-            : Get("status.waiting");
+        var line = StatusText.Line(status, UiKit.GameName, withRate: false);
 
         _statusItem!.Header = line;
         _toggleItem!.Header = Get("spotter.active");

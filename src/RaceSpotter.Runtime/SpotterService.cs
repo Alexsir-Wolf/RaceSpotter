@@ -24,7 +24,8 @@ public sealed record ServiceStatus(
     bool SpotterEnabled,
     DateTime? PausedUntil,
     string? VoicePackName,
-    string? AudioError);
+    string? AudioError,
+    GameId IncompatibleGame = GameId.None);
 
 /// <summary>
 /// Pipeline em tempo real (T054): detecta o jogo, lê a telemetria numa thread própria, roda o motor e entrega
@@ -34,6 +35,9 @@ public sealed record ServiceStatus(
 public sealed class SpotterService : IDisposable
 {
     private const int HistorySize = 32;
+
+    /// <summary>Depois de um layout incompatível na leitura, espera este tempo antes de tentar o jogo de novo.</summary>
+    private static readonly TimeSpan IncompatibleRetry = TimeSpan.FromSeconds(30);
 
     private readonly VoiceMixer _mixer = new();
     private readonly SpotterEngine _engine = new();
@@ -52,6 +56,7 @@ public sealed class SpotterService : IDisposable
     private int _fps;
     private volatile GameId _game;
     private volatile bool _connected;
+    private volatile GameId _incompatibleGame;
     private long _pausedUntilTicks;
     private AudioClip? _openBeep;
     private AudioClip? _closeBeep;
@@ -78,7 +83,8 @@ public sealed class SpotterService : IDisposable
         _settings.SpotterEnabled,
         PausedUntil,
         _packName,
-        AudioError);
+        AudioError,
+        _incompatibleGame);
 
     private DateTime? PausedUntil
     {
@@ -282,12 +288,24 @@ public sealed class SpotterService : IDisposable
             var result = source.Read(frame);
             if (result is ReadResult.NotConnected or ReadResult.LayoutMismatch)
             {
+                if (result == ReadResult.LayoutMismatch)
+                {
+                    // Não ler dados de outra versão (RN-23): avisa e só tenta esse jogo de novo mais tarde.
+                    _incompatibleGame = source.Game;
+                    nextConnectAttempt = clock.Elapsed + IncompatibleRetry;
+                }
+
                 source = Disconnect(source);
                 continue;
             }
 
             if (result == ReadResult.NewData)
             {
+                if (_incompatibleGame != GameId.None)
+                {
+                    _incompatibleGame = GameId.None;
+                }
+
                 lastData = clock.Elapsed;
                 framesThisSecond++;
                 var call = _engine.Update(frame);
@@ -325,9 +343,24 @@ public sealed class SpotterService : IDisposable
     {
         foreach (var (game, candidate) in sources)
         {
-            if (candidate is not null && IsEnabled(game) && candidate.TryConnect())
+            if (candidate is null || !IsEnabled(game))
+            {
+                continue;
+            }
+
+            if (candidate.TryConnect())
             {
                 return candidate;
+            }
+
+            if (candidate.IsLayoutIncompatible)
+            {
+                _incompatibleGame = game;
+            }
+            else if (_incompatibleGame == game)
+            {
+                // O jogo fechou: some o aviso.
+                _incompatibleGame = GameId.None;
             }
         }
 

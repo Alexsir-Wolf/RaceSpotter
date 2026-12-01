@@ -123,7 +123,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Erro de áudio | `UI-02.erroAudio` | A saída WASAPI falhou | Faixa vermelha "Sem saída de áudio: {erro}" | Código |
 | Sem histórico | `UI-02.semHistorico` | Nenhum aviso ainda | "Nenhum aviso ainda." | Código |
 | Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | "Jogo aberto, aguardando sessão", sem "0 Hz" | **Derivado do PRD (CA-20), não implementado** |
-| Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou versão do layout não batem | Aviso de versão incompatível do jogo | **Derivado do PRD (CA-21), não implementado** |
+| Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou dados do layout não batem | Ponto e texto vermelhos: "Le Mans Ultimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter." O tray mostra o mesmo texto | Código (T-13) |
 
 **Elementos principais:**
 - Cabeçalho com título, status e o interruptor "Spotter ativo".
@@ -291,7 +291,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-20 | UI-03 | ✅ Coberta |
 | RN-21 | UI-02.aguardando | ✅ Coberta |
 | RN-22 | UI-01, UI-02 | ❌ Falta o estado "aguardando sessão" (UI-01 e UI-02 `.aguardandoSessao`) |
-| RN-23 | UI-02.layoutIncompativel | ❌ Não implementado |
+| RN-23 | UI-02.layoutIncompativel | ✅ Coberta |
 | RN-24 | UI-01, UI-02 | ✅ Coberta |
 | RN-25 | UI-04, UI-06 | ✅ Coberta |
 | RN-26 | UI-04.perfil | ❌ Não implementado |
@@ -311,7 +311,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-17 | UI-01 / UI-02 ("Testar voz") | ✅ Coberto |
 | CA-19 | UI-02.aguardando → UI-02.conectado | ✅ Coberto |
 | CA-20 | UI-01/UI-02 `.aguardandoSessao` | ❌ Não implementado (T-14) |
-| CA-21 | UI-02.layoutIncompativel | ❌ Não implementado (T-13) |
+| CA-21 | UI-02.layoutIncompativel | ✅ Coberto (T-13) |
 | CA-22 | UI-03 | ✅ Coberto |
 | CA-23 | UI-01 | ✅ Coberto |
 | CA-24 | UI-04 | ✅ Coberto |
