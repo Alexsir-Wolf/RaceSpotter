@@ -15,10 +15,16 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="Avalonia.Fonts.Inter" />
+    <PackageReference Include="Velopack" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\RaceSpotter.Runtime\RaceSpotter.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Pacotes de voz oficiais (CC0) vão junto do app, na pasta packs/. -->
+    <None Include="..\..\packs\*.rspack" Link="packs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

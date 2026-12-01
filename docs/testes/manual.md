@@ -1,0 +1,49 @@
+# Roteiro de teste manual (CA-03)
+
+Teste no jogo de verdade, feito pelo usuário. Cada item é ✅, ❌ ou "não se aplica", com anotações.
+
+## Preparação
+
+1. Instale o RaceSpotter (`RaceSpotter-win-Setup.exe`, artefato `racespotter-instalador` da CI) ou rode o zip portátil.
+2. Confira o tray: o ícone do radar aparece e o menu mostra "Aguardando um jogo".
+3. Em **Voz e idioma**, ouça "Carro à esquerda" e "Livre dos dois lados". A voz precisa estar clara, com o efeito de rádio.
+4. Para os itens 1 a 3 da tabela abaixo, deixe o `rsrecorder` gravando em paralelo:
+   ```
+   dotnet rsrecorder.dll record lmu-teste.rsrec lmu
+   ```
+   A gravação permite reproduzir depois qualquer problema encontrado.
+
+## Le Mans Ultimate
+
+Sessão sugerida: corrida offline com 20 ou mais carros de IA, em pista mista (ex.: Spa ou Le Mans).
+
+| # | Situação | Esperado |
+|---|---|---|
+| 1 | Abrir o LMU e entrar na pista | Em até 2 s o Painel mostra "Conectado ao Le Mans Ultimate" e ~60 Hz |
+| 2 | Ficar parado no box / pit lane | Nenhum aviso |
+| 3 | Sair do pit e acelerar (> 36 km/h) | Nenhum aviso sem carro por perto |
+| 4 | Ser ultrapassado pela esquerda | "Carro à esquerda", depois "Ainda aí" a cada ~3 s, depois "Livre à esquerda" logo depois de o carro passar |
+| 5 | Ultrapassar um carro pela direita | "Carro à direita" … "Livre à direita" |
+| 6 | Carro de cada lado (largada, curva 1) | "Três lado a lado, você no meio" |
+| 7 | Dois carros do mesmo lado em faixas diferentes | "Três lado a lado, dois à sua esquerda/direita" |
+| 8 | Fila indiana ao seu lado (um atrás do outro, mesma faixa) | Um único "Carro à esquerda", sem "três lado a lado" |
+| 9 | Rival rodando ou atravessado ao lado | Sem aviso falso |
+| 10 | Rival entrando no pit lane ao seu lado | Ignorado (com a opção ligada) |
+| 11 | Volta de formação | Silêncio |
+| 12 | Replay ou câmera em outro carro | Silêncio |
+| 13 | Falar "Testar voz" no tray e, logo depois, provocar um "Carro à esquerda" | O spotter corta o teste na hora |
+| 14 | Desligar o spotter no tray | Nenhum aviso até religar |
+| 15 | "Silenciar por 10 minutos" | Silêncio; o tray mostra até quando |
+| 16 | Fechar o LMU | Em até ~5 s o Painel volta a "Aguardando um jogo" |
+| 17 | O radar do Painel durante o item 4 | O lado acende enquanto o carro está ao lado |
+| 18 | Desempenho com o jogo rodando | Sem queda perceptível de FPS. O Gerenciador de Tarefas mostra o RaceSpotter abaixo de 1% de CPU |
+
+### Pontos de atenção (o que mais pode dar errado)
+
+- **"Esquerda" e "direita" trocadas:** indica erro na conversão do rumo (`docs/telemetry/lmu.md`). Mande a gravação `.rsrec`.
+- **Avisos atrasados ou "livre" cedo demais:** ajuste em **Spotter** (espera do "livre", confirmação de sobreposição) e anote os valores que funcionaram.
+- **Avisos com o carro longe, ou nenhum com o carro colado:** as dimensões do carro em **Spotter** podem não bater com a categoria (Hypercar ~5 m).
+
+## Automobilista 2, ACC e iRacing
+
+Ficam pendentes até os adaptadores existirem (T022, T023, T025). Os itens 1 a 18 valem para eles também; no iRacing, a indicação de lado vem do próprio jogo.

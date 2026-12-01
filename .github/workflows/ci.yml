@@ -75,3 +75,19 @@ jobs:
             artifacts/publish/app
             !artifacts/publish/app/*.pdb
           retention-days: 7
+
+      # T062: instalador único (Setup.exe), zip portátil e arquivos do feed de atualização (Velopack).
+      - name: Empacotar com Velopack
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
+          vpk pack --packId RaceSpotter --packVersion "0.1.${{ github.run_number }}" --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --outputDir artifacts/releases
+          "## Instalador" >> $env:GITHUB_STEP_SUMMARY
+          Get-ChildItem artifacts/releases -File | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" >> $env:GITHUB_STEP_SUMMARY }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: racespotter-instalador
+          path: artifacts/releases
+          retention-days: 14
