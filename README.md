@@ -83,7 +83,7 @@ O app aceita **pacotes de voz** (`.rspack`) gravados por pessoas ou gerados por 
 - [x] Spotter de carro ao lado (geometria, três lado a lado, modo oval)
 - [x] Le Mans Ultimate
 - [x] Vozes pt-BR e inglês, efeito de rádio, instalador e atualização automática
-- [ ] **0.1.0:** teste no LMU e primeira release
+- [x] **0.1.0:** teste no LMU e primeira release
 - [ ] Automobilista 2, Assetto Corsa Competizione e iRacing
 - [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/specs/backlog.md))
 - [ ] Escolha do dispositivo de áudio e perfis por jogo
