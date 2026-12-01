@@ -4,4 +4,9 @@
     <ProjectReference Include="..\RaceSpotter.Core\RaceSpotter.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- O catálogo vive em catalog/ na raiz e é embutido no assembly. -->
+    <EmbeddedResource Include="..\..\catalog\*.json" LogicalName="RaceSpotter.Localization.Catalog.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

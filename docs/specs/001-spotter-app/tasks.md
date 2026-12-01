@@ -45,12 +45,12 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T035: Medição com `audioprobe`: do pedido até soar, p99 ≈ 24,5 ms (meta ≤ 30 ms). O motor de áudio do Windows ficou em 10 ms porque o driver não oferece período menor em modo compartilhado
 
 ## F4: Voz e idiomas (RF-10, RF-14, RF-15)
-- [ ] T040: `catalog/spotter.json` com as chaves do spotter em pt-BR (com variações) e en
-- [ ] T041: PackTool `script`, `validate` e `build` (WAV → Opus → `.rspack`)
-- [ ] T042: PackTool `tts` (Piper como processo externo) e `normalize` (−16 LUFS)
-- [ ] T043: Verificar a licença dos modelos de voz Piper pt-BR e en escolhidos
-- [ ] T044: Gerar os pacotes `ptbr-piper` e `en-piper` com 100% de cobertura (CA-04)
-- [ ] T045: Guia para gravação humana (`docs/voice-packs/gravacao.md`): roteiro, formato e dicas de microfone
+- [x] T040: `catalog/spotter.json` com 18 chaves (spotter, oval, ligar/desligar, teste de rádio) em pt-BR e en, com variações. É embutido no app (`PhraseCatalog`)
+- [x] T041: PackTool `script`, `validate`, `build` (WAV → 48 kHz → corte de silêncio → Opus → `.rspack`) e `ouvir` (toca o pacote com o rádio do app)
+- [x] T042: PackTool `tts` (Piper como processo externo, `piper.exe` ou `python -m piper`). A normalização a −16 LUFS (BS.1770) entra no `build`
+- [x] T043: Licenças conferidas nos model cards: Faber, Cadu, Jeff e Joe são CC0; Ryan é CC BY-NC-SA (descartado). Ver `docs/voice-packs/README.md`
+- [x] T044: Pacotes `ptbr-piper-faber` (148 KB) e `en-piper-joe` (135 KB) com 100% de cobertura (CA-04), gerados em `artifacts/packs/`. **Pendente:** avaliação auditiva do usuário com `packtool ouvir`
+- [x] T045: Guia de gravação humana em `docs/voice-packs/gravacao.md`
 
 ## F5: UI (RF-16, RF-21, RF-22)
 - [ ] T050: Tray com status, ligar/desligar spotter, testar voz e sair
