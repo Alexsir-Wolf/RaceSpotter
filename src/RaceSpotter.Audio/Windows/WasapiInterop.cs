@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-// Interop mínimo do WASAPI com COM gerado em compilação (compatível com NativeAOT). Ver docs/adr/0001-saida-de-audio.md.
+// Interop mínimo do WASAPI com COM gerado em compilação (compatível com NativeAOT). Ver docs/architecture/adrs/ADR-004-saida-de-audio-wasapi.md.
 // A ordem dos métodos espelha a vtable das interfaces do Windows SDK (mmdeviceapi.h, audioclient.h);
 // métodos após o último usado foram omitidos.
 namespace RaceSpotter.Audio.Windows;

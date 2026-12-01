@@ -1,8 +1,9 @@
-# ADR 0001: saída de áudio WASAPI própria com COM gerado em compilação
+# ADR-004: saída de áudio WASAPI própria com COM gerado em compilação
 
 - **Status:** aceito
 - **Data:** 2026-11-30
-- **Tarefa:** T030 (spike S-01)
+- **Tarefa:** T-16 do PLAN-001 (antiga T030, spike S-01)
+- **Resumo na proposta:** `docs/architecture/proposta-arquitetural.md`, seção 5
 
 ## Contexto
 
