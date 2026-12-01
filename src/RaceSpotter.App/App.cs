@@ -25,6 +25,7 @@ internal sealed class App : Application
     private NativeMenuItem? _toggleItem;
     private NativeMenuItem? _pauseItem;
     private NativeMenuItem? _updateItem;
+    private bool _lightTaskbar;
     private readonly UpdateChecker _updates = new();
 
     public override void Initialize()
@@ -136,7 +137,8 @@ internal sealed class App : Application
         // Textos dos itens fixos: guardados para atualizar ao trocar o idioma.
         _fixedItems = [(test, "tray.test"), (open, "tray.settings"), (exit, "tray.exit")];
 
-        var tray = new TrayIcon { Icon = RadarIcon.Create(), Menu = menu, IsVisible = true };
+        _lightTaskbar = AppIcons.IsTaskbarLight();
+        var tray = new TrayIcon { Icon = AppIcons.Tray(_lightTaskbar), Menu = menu, IsVisible = true };
         tray.Clicked += (_, _) => ShowSettings();
         RefreshTrayTexts(tray);
         return tray;
@@ -173,6 +175,14 @@ internal sealed class App : Application
         }
 
         tray.ToolTipText = $"RaceSpotter · {line}";
+
+        // O usuário pode trocar o tema do Windows com o app aberto: o ícone do tray acompanha.
+        var lightTaskbar = AppIcons.IsTaskbarLight();
+        if (lightTaskbar != _lightTaskbar)
+        {
+            _lightTaskbar = lightTaskbar;
+            tray.Icon = AppIcons.Tray(lightTaskbar);
+        }
     }
 
     private void ShowSettings(int section = 0)

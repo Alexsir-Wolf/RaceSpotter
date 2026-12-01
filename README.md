@@ -1,4 +1,6 @@
-# RaceSpotter
+<p align="center"><img src="assets/icons/png/racespotter-app-128.png" width="96" height="96" alt="Logo do RaceSpotter"></p>
+
+<h1 align="center">RaceSpotter</h1>
 
 Spotter por voz para automobilismo virtual: avisa carro à esquerda, à direita, três lado a lado e pista livre. É feito para pesar pouco durante a corrida e falar bem em **português do Brasil**, com suporte a outros idiomas.
 

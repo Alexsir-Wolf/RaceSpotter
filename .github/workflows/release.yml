@@ -51,5 +51,5 @@ jobs:
           vpk download github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases
           if ($LASTEXITCODE -ne 0) { Write-Host 'Sem release anterior: só o pacote completo.'; $global:LASTEXITCODE = 0 }
 
-          vpk pack --packId RaceSpotter --packVersion $version --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --outputDir artifacts/releases
+          vpk pack --packId RaceSpotter --packVersion $version --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases --tag '${{ github.ref_name }}' --releaseName "RaceSpotter $version" --publish
