@@ -425,24 +425,25 @@ Origem: T025 e T014. O motor já aceita o `SideHint` (T014). Falta o adaptador:
 
 #### T-13 — Fatia de validação de layout ao conectar
 
-- **Status:** Bloqueado
-- **Bloqueio:** R-01, R-02 (REVIEW-T-13-2026-12-01)
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-09
 - **Implementa:** RN-23
 - **Valida:** CA-21
 - **Decisões base:** ADR-003
-- **Telas:** UI-02 (layoutIncompativel)
+- **Telas:** UI-01 (conectando, layoutIncompativel), UI-02 (layoutIncompativel)
 - **Portas de mão única:** nenhuma
 
 **Descrição:**
-Origem: T026. Conferir o tamanho e a versão do layout no `TryConnect` de cada adaptador. Se não baterem, não ler os dados e mostrar o aviso de versão incompatível no Painel e no tray. No LMU, hoje só existe a checagem de tamanho mínimo e a de posições não finitas.
+Origem: T026. Conferir o layout conforme a RN-23: tamanho no `TryConnect` e, no LMU (que não publica versão de layout), as invariantes do SDK por vários frames seguidos no `Read`. Se não baterem, não ler os dados e mostrar o aviso de versão incompatível no Painel e no tray.
 
 **Critério de aceite (testável):**
-- Um mapeamento com versão ou tamanho diferente não conecta e mostra o aviso.
+- Um mapeamento de tamanho diferente não conecta e mostra o aviso.
+- Invariantes quebradas por vários frames seguidos viram layout incompatível e mostram o aviso; frames ruins isolados, não.
 
 **Testes a escrever:**
-- *Unit:* `TryConnect` com memória sintética de tamanho ou versão errada (CA-21).
+- *Unit:* `TryConnect` e `Read` com memória sintética de tamanho errado e com invariantes quebradas (CA-21).
+- *Unit:* loop de telemetria com fonte falsa: o aviso acende, adia a nova tentativa e some (CA-21).
 
 ---
 

@@ -22,6 +22,18 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     /// <summary>Frames seguidos com dados impossíveis antes de declarar o layout incompatível.</summary>
     internal const int ImplausibleFramesLimit = 10;
 
+    /// <summary>Última fase de jogo documentada no SDK (9 = pausado).</summary>
+    private const byte MaxGamePhase = 9;
+
+    private const int PageSize = 4096;
+
+    /// <summary>
+    /// Capacidade esperada do <c>LMU_Data</c>: o tamanho do layout arredondado para a página, que é como o
+    /// Windows informa o tamanho de um mapeamento.
+    /// </summary>
+    internal static readonly long ExpectedCapacity =
+        (Unsafe.SizeOf<LmuSharedMemory>() + PageSize - 1) / PageSize * PageSize;
+
     private readonly LmuMapper _mapper = new();
     private readonly LmuNames _names;
     private MemoryMappedFile? _dataMap;
@@ -64,10 +76,11 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
         {
             _dataMap = MemoryMappedFile.OpenExisting(_names.Data, MemoryMappedFileRights.Read);
 
-            // Mapeia o objeto inteiro para saber o tamanho publicado pelo jogo. Menor que o layout = versão
-            // diferente da conhecida: não ler (RN-23). A capacidade vem arredondada para a página de 4 KB.
+            // Mapeia o objeto inteiro para saber o tamanho publicado pelo jogo (RN-23). O Windows informa o
+            // tamanho arredondado para a página de 4 KB: tamanho diferente desse = layout de outra versão.
+            // Uma mudança menor que o resto da página passa por aqui e fica com as invariantes do Read.
             _dataView = _dataMap.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
-            if (_dataView.Capacity < Unsafe.SizeOf<LmuSharedMemory>())
+            if (_dataView.Capacity != ExpectedCapacity)
             {
                 Disconnect();
                 IsLayoutIncompatible = true;
@@ -195,10 +208,21 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     public void Dispose() => Disconnect();
 
-    /// <summary>Invariantes do layout: as contagens de carros nunca passam do máximo do SDK.</summary>
-    private static bool IsPlausible(LmuSharedMemory* memory) =>
-        memory->Telemetry.ActiveVehicles <= LmuSharedMemory.MaxVehicles
-        && (uint)memory->Scoring.ScoringInfo.NumVehicles <= LmuSharedMemory.MaxVehicles;
+    /// <summary>
+    /// Invariantes do layout, tiradas dos limites documentados no SDK: contagens de carros até o máximo, índice
+    /// do jogador dentro dos carros ativos, fase de jogo de 0 a 9 e <c>mInRealtime</c> booleano. Campos em
+    /// outros offsets quebram alguma delas.
+    /// </summary>
+    private static bool IsPlausible(LmuSharedMemory* memory)
+    {
+        ref var telemetry = ref memory->Telemetry;
+        ref var info = ref memory->Scoring.ScoringInfo;
+        return telemetry.ActiveVehicles <= LmuSharedMemory.MaxVehicles
+            && (uint)info.NumVehicles <= LmuSharedMemory.MaxVehicles
+            && (telemetry.PlayerHasVehicle == 0 || telemetry.ActiveVehicles == 0 || telemetry.PlayerVehicleIdx < telemetry.ActiveVehicles)
+            && info.GamePhase <= MaxGamePhase
+            && info.InRealtime <= 1;
+    }
 
     private bool TryLock()
     {

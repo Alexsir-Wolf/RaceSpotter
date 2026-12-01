@@ -36,9 +36,6 @@ public sealed class SpotterService : IDisposable
 {
     private const int HistorySize = 32;
 
-    /// <summary>Depois de um layout incompatível na leitura, espera este tempo antes de tentar o jogo de novo.</summary>
-    private static readonly TimeSpan IncompatibleRetry = TimeSpan.FromSeconds(30);
-
     private readonly VoiceMixer _mixer = new();
     private readonly SpotterEngine _engine = new();
     private readonly GameDetector _detector = new();
@@ -53,10 +50,7 @@ public sealed class SpotterService : IDisposable
     private volatile PhraseTable? _phrases;
     private volatile string? _packName;
     private int _historyCount;
-    private int _fps;
-    private volatile GameId _game;
-    private volatile bool _connected;
-    private volatile GameId _incompatibleGame;
+    private volatile TelemetryPump? _pump;
     private long _pausedUntilTicks;
     private AudioClip? _openBeep;
     private AudioClip? _closeBeep;
@@ -74,17 +68,21 @@ public sealed class SpotterService : IDisposable
     /// <summary>Os pacotes terminaram de carregar (disparado numa thread de segundo plano).</summary>
     public event Action? PacksLoaded;
 
-    public ServiceStatus Status => new(
-        _game,
-        _connected,
-        Volatile.Read(ref _fps),
+    public ServiceStatus Status => _pump is { } pump
+        ? StatusOf(pump.Game, pump.Connected, pump.FramesPerSecond, pump.IncompatibleGame)
+        : StatusOf(GameId.None, connected: false, fps: 0, GameId.None);
+
+    private ServiceStatus StatusOf(GameId game, bool connected, int fps, GameId incompatible) => new(
+        game,
+        connected,
+        fps,
         _engine.AnnouncedLeft,
         _engine.AnnouncedRight,
         _settings.SpotterEnabled,
         PausedUntil,
         _packName,
         AudioError,
-        _incompatibleGame);
+        incompatible);
 
     private DateTime? PausedUntil
     {
@@ -240,142 +238,29 @@ public sealed class SpotterService : IDisposable
 
     private void TelemetryLoop()
     {
-        var frame = new TelemetryFrame();
-        var sources = TelemetrySources.Supported.ToDictionary(g => g, TelemetrySources.Create);
-        ITelemetrySource? source = null;
-        var clock = Stopwatch.StartNew();
-        var nextConnectAttempt = TimeSpan.Zero;
-        var nextLivenessCheck = TimeSpan.Zero;
-        var lastData = TimeSpan.Zero;
-        var secondStart = TimeSpan.Zero;
-        var framesThisSecond = 0;
+        var sources = TelemetrySources.Supported
+            .Select(g => (Game: g, Source: TelemetrySources.Create(g)))
+            .Where(x => x.Source is not null)
+            .Select(x => (x.Game, x.Source!))
+            .ToList();
 
+        using var pump = new TelemetryPump(sources, IsEnabled, _detector.Detect, _engine, Speak, OnConnectionChanged);
+        _pump = pump;
+        var clock = Stopwatch.StartNew();
         while (_running)
         {
-            if (source is null)
+            if (!pump.Step(clock.Elapsed))
             {
-                // Conectar = tentar abrir a memória do jogo: custa microssegundos e já diz se ele está aberto,
-                // sem enumerar os processos do sistema (que pesava no consumo ocioso).
-                Volatile.Write(ref _fps, 0);
-                if (clock.Elapsed >= nextConnectAttempt)
-                {
-                    nextConnectAttempt = clock.Elapsed + TimeSpan.FromSeconds(1);
-                    source = TryConnectAny(sources);
-                    if (source is not null)
-                    {
-                        _game = source.Game;
-                        _connected = true;
-                        lastData = clock.Elapsed;
-                        _engine.Reset();
-                        GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
-                    }
-                }
-
-                if (source is null)
-                {
-                    Thread.Sleep(200);
-                    continue;
-                }
-            }
-
-            if (!IsEnabled(source.Game))
-            {
-                source = Disconnect(source);
-                continue;
-            }
-
-            source.WaitForData(TimeSpan.FromMilliseconds(100));
-            var result = source.Read(frame);
-            if (result is ReadResult.NotConnected or ReadResult.LayoutMismatch)
-            {
-                if (result == ReadResult.LayoutMismatch)
-                {
-                    // Não ler dados de outra versão (RN-23): avisa e só tenta esse jogo de novo mais tarde.
-                    _incompatibleGame = source.Game;
-                    nextConnectAttempt = clock.Elapsed + IncompatibleRetry;
-                }
-
-                source = Disconnect(source);
-                continue;
-            }
-
-            if (result == ReadResult.NewData)
-            {
-                if (_incompatibleGame != GameId.None)
-                {
-                    _incompatibleGame = GameId.None;
-                }
-
-                lastData = clock.Elapsed;
-                framesThisSecond++;
-                var call = _engine.Update(frame);
-                if (call != SpotterCall.None)
-                {
-                    Speak(call);
-                }
-            }
-            else if (clock.Elapsed - lastData > TimeSpan.FromSeconds(5) && clock.Elapsed >= nextLivenessCheck)
-            {
-                // Sem dados há 5 s: menu/pausa ou jogo fechado? Só aqui vale enumerar processos.
-                nextLivenessCheck = clock.Elapsed + TimeSpan.FromSeconds(5);
-                if (_detector.Detect() != source.Game)
-                {
-                    source = Disconnect(source);
-                    continue;
-                }
-            }
-
-            if (clock.Elapsed - secondStart >= TimeSpan.FromSeconds(1))
-            {
-                Volatile.Write(ref _fps, framesThisSecond);
-                framesThisSecond = 0;
-                secondStart = clock.Elapsed;
+                // Sem jogo: conectar = tentar abrir a memória do jogo, uma vez por segundo, sem enumerar processos.
+                Thread.Sleep(200);
             }
         }
 
-        foreach (var item in sources.Values)
-        {
-            item?.Dispose();
-        }
+        _pump = null;
     }
 
-    private ITelemetrySource? TryConnectAny(Dictionary<GameId, ITelemetrySource?> sources)
-    {
-        foreach (var (game, candidate) in sources)
-        {
-            if (candidate is null || !IsEnabled(game))
-            {
-                continue;
-            }
-
-            if (candidate.TryConnect())
-            {
-                return candidate;
-            }
-
-            if (candidate.IsLayoutIncompatible)
-            {
-                _incompatibleGame = game;
-            }
-            else if (_incompatibleGame == game)
-            {
-                // O jogo fechou: some o aviso.
-                _incompatibleGame = GameId.None;
-            }
-        }
-
-        return null;
-    }
-
-    private ITelemetrySource? Disconnect(ITelemetrySource source)
-    {
-        source.Disconnect();
-        _connected = false;
-        _game = GameId.None;
-        _engine.Reset();
-        GCSettings.LatencyMode = GCLatencyMode.Interactive;
-        return null;
-    }
+    private static void OnConnectionChanged(bool connected) =>
+        GCSettings.LatencyMode = connected ? GCLatencyMode.SustainedLowLatency : GCLatencyMode.Interactive;
 
     private void Speak(SpotterCall call)
     {

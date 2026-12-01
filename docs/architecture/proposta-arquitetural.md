@@ -174,7 +174,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Biblioteca de terceiros por jogo:** descartado. A maioria não é compatível com AOT ou aloca memória a cada leitura.
 - **Consequências:**
   - **Positivas:** o LMU conectou sem plugin e sem configuração.
-  - **Negativas:** um update do jogo pode quebrar o layout. A validação de tamanho e versão está incompleta (T026). Os adaptadores do AMS2, do ACC e do iRacing estão bloqueados até haver a fonte oficial de cada layout.
+  - **Negativas:** um update do jogo pode quebrar o layout. A validação de layout (RN-23) confere o tamanho e a versão do layout, quando o jogo a publica. O LMU não publica versão de layout, então o adaptador dele usa as invariantes documentadas no SDK (limites de contagem, índices e faixas). Uma mudança de layout que preserve todas as invariantes não é detectada. Os adaptadores do AMS2, do ACC e do iRacing estão bloqueados até haver a fonte oficial de cada layout.
 
 ### ADR-004: Saída de áudio WASAPI própria com COM gerado em compilação
 
@@ -427,9 +427,10 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 
 ## 9. Dívidas técnicas conscientes
 
-- **Validação de layout ao conectar (T026), incompleta:**
-  - **Quando vira problema:** no primeiro update de jogo que mudar uma struct.
-  - **Como pagar:** conferir o tamanho e a versão no `TryConnect` e avisar o usuário em vez de ler lixo.
+- **Validação de layout do LMU por invariantes (T-13):**
+  - **Limite:** o LMU não publica versão de layout. Uma mudança menor que o resto da página de 4 KB, que preserve as invariantes, passa sem aviso.
+  - **Quando vira problema:** num update do LMU que mude campos no meio do layout sem alterar o tamanho.
+  - **Como pagar:** conferir também a `gameVersion` contra as versões já validadas, se o jogo passar a publicar a versão do layout, e reforçar as invariantes.
 - **Eventos do LMU não reabertos depois da conexão no menu:**
   - **Quando vira problema:** já acontece. O polling de 10 ms funciona, mas gasta CPU à toa e soma até 10 ms de latência.
   - **Como pagar:** reabrir os eventos quando eles surgirem.
@@ -452,7 +453,7 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 
 | Risco | Impacto | Probabilidade | Mitigação |
 |---|---|---|---|
-| Update do jogo muda o layout da telemetria | Alto | Média | Adaptador isolado, T026, gravação `.rsrec` para reproduzir, atualização automática pelo Velopack |
+| Update do jogo muda o layout da telemetria | Alto | Média | Adaptador isolado, validação de layout (RN-23), gravação `.rsrec` para reproduzir, atualização automática pelo Velopack |
 | Falta da fonte oficial do layout do AMS2, do ACC ou do iRacing | Médio | Alta | Adaptadores bloqueados até haver a fonte; nada é inventado a partir de engenharia reversa |
 | SmartScreen ou Smart App Control bloqueiam a instalação | Alto | Alta, até a assinatura | Aviso no README; assinatura pela SignPath Foundation |
 | Aviso falso ou atrasado tira a confiança no spotter | Alto | Média | Testes de cenário e replay na CI, roteiro manual de 18 itens, tempos ajustáveis |
@@ -464,7 +465,7 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 
 1. **Pagar as dívidas da 0.1.1:** versão da CI, eventos do LMU, texto do Painel no menu e memória da janela.
 2. **Assinar o código com a SignPath** (T064) e lançar a 0.1.1 assinada.
-3. **Validar o layout ao conectar** (T026) antes de ter um segundo jogo.
+3. **Validação de layout nos adaptadores novos:** conferir a versão do layout no AMS2, no ACC e no iRacing, que a publicam (RN-23).
 4. **Adaptadores do AMS2, do ACC e do iRacing,** quando as fontes oficiais estiverem disponíveis.
 5. **PRD-002 (mensagens de corrida):** decidir como montar frases dinâmicas com os números pt-BR (ADR-005), sem quebrar a prioridade do spotter na fila do mixer.
 

@@ -43,8 +43,14 @@
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
 - **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
 - **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão.
-- **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere duas coisas:
-  - **Tamanho:** ao conectar, se o `LMU_Data` for menor que o layout esperado, nada é lido.
-  - **Plausibilidade:** se `ActiveVehicles` ou `mNumVehicles` passarem do máximo do SDK (104) por 10 frames seguidos, a leitura vira `LayoutMismatch`.
+- **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere:
+  - **Tamanho:** ao conectar, o `LMU_Data` precisa ter exatamente 327.680 bytes, que é o layout (324.824) arredondado para a página de 4 KB, do jeito que o Windows informa. Uma diferença menor que o resto da página passa, e aí só as invariantes a detectam.
+  - **Invariantes do SDK, por 10 frames seguidos:**
+    - `activeVehicles` e `mNumVehicles` até 104;
+    - `playerVehicleIdx` menor que `activeVehicles` quando há carro do jogador;
+    - `mGamePhase` de 0 a 9;
+    - `mInRealtime` 0 ou 1.
 
-  Nos dois casos, o Painel e o tray mostram "versão do jogo incompatível", e o app só tenta de novo 30 s depois. Testado com memória sintética em `LmuConnectionTests`.
+  Um frame plausível zera a contagem. Quando o layout é incompatível, o Painel e o tray mostram "versão do jogo incompatível", e o app só tenta de novo 30 s depois. O aviso some com o primeiro dado novo ou quando o jogo fecha; se o jogo reconectar parado no menu, ele continua até chegar dado novo.
+  - **Testes:** memória sintética em `LmuConnectionTests` e loop em `TelemetryPumpTests`.
+  - **Pendente:** validar no jogo as transições de sessão (R-04 de `docs/reviews/REVIEW-T-13-2026-12-01.md`).

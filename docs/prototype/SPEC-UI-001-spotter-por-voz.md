@@ -50,7 +50,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 
 | ID | Tela | Acesso | Persona | Implementa (RN) | Valida (CA) |
 |---|---|---|---|---|---|
-| UI-01 | Menu do tray | Ícone na bandeja | Piloto | RN-16, RN-22, RN-24, RN-28 | CA-17, CA-23, CA-27 |
+| UI-01 | Menu do tray | Ícone na bandeja | Piloto | RN-16, RN-22, RN-23, RN-24, RN-28 | CA-17, CA-21, CA-23, CA-27 |
 | UI-02 | Painel | Janela → Painel (clique no tray) | Piloto | RN-02, RN-15, RN-21, RN-22, RN-23, RN-24, RN-31 | CA-19, CA-20, CA-21 |
 | UI-03 | Jogos | Janela → Jogos | Piloto | RN-20 | CA-22 |
 | UI-04 | Spotter | Janela → Spotter | Piloto | RN-03, RN-04, RN-05, RN-07, RN-08, RN-10, RN-11, RN-25, RN-26 | CA-13, CA-24, CA-29 |
@@ -80,6 +80,8 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-01.aguardando` | Nenhum jogo conectado | "Aguardando um jogo" | Código |
+| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | Código (T-13) |
+| Layout incompatível | `UI-01.layoutIncompativel` | Layout do jogo não bate (RN-23) | "Le Mans Ultimate: versão do jogo incompatível…" | Código (T-13) |
 | Conectado | `UI-01.conectado` | Jogo conectado | "Conectado ao Le Mans Ultimate" | Código |
 | Silenciado | `UI-01.silenciado` | Silêncio de 10 min ativo | "Silenciado até 14:32" e o item "Voltar a falar" | Código |
 | Desligado | `UI-01.desligado` | Spotter desligado | "Spotter ativo" sem marcação | Código |
@@ -291,7 +293,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-20 | UI-03 | ✅ Coberta |
 | RN-21 | UI-02.aguardando | ✅ Coberta |
 | RN-22 | UI-01, UI-02 | ❌ Falta o estado "aguardando sessão" (UI-01 e UI-02 `.aguardandoSessao`) |
-| RN-23 | UI-02.layoutIncompativel | ✅ Coberta |
+| RN-23 | UI-01.layoutIncompativel, UI-02.layoutIncompativel | ✅ Coberta |
 | RN-24 | UI-01, UI-02 | ✅ Coberta |
 | RN-25 | UI-04, UI-06 | ✅ Coberta |
 | RN-26 | UI-04.perfil | ❌ Não implementado |
@@ -311,7 +313,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-17 | UI-01 / UI-02 ("Testar voz") | ✅ Coberto |
 | CA-19 | UI-02.aguardando → UI-02.conectado | ✅ Coberto |
 | CA-20 | UI-01/UI-02 `.aguardandoSessao` | ❌ Não implementado (T-14) |
-| CA-21 | UI-02.layoutIncompativel | ✅ Coberto (T-13) |
+| CA-21 | UI-01 e UI-02 `.layoutIncompativel` | ✅ Coberto (T-13) |
 | CA-22 | UI-03 | ✅ Coberto |
 | CA-23 | UI-01 | ✅ Coberto |
 | CA-24 | UI-04 | ✅ Coberto |

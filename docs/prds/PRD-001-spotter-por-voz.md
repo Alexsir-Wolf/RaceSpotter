@@ -177,7 +177,10 @@ flowchart LR
 - **RN-20:** O app detecta o jogo habilitado que está aberto e conecta sozinho, sem plugin e sem configuração no jogo. Jogos desabilitados nas configurações são ignorados.
 - **RN-21:** Quando o jogo fecha ou para de publicar dados por 5 s, o app desconecta e volta a aguardar.
 - **RN-22:** O status mostrado na interface distingue estes estados: aguardando um jogo, jogo aberto aguardando a sessão, e conectado com a frequência dos dados.
-- **RN-23:** Se o layout publicado pelo jogo não bater com o esperado (tamanho ou versão), o app não lê os dados e avisa o usuário.
+- **RN-23:** Se o layout publicado pelo jogo não bater com o esperado, o app não lê os dados e avisa o usuário (ADR-003). O layout é conferido assim:
+  - **Tamanho:** sempre.
+  - **Versão do layout:** quando o jogo a publica.
+  - **Invariantes documentadas no SDK** (limites de contagem, índices e faixas de campos): quando o jogo não publica versão do layout, como o LMU. Uma invariante quebrada só conta se durar vários frames seguidos.
 - **RN-24:** Pelo tray, o usuário pode:
   - ligar e desligar o spotter, com aviso falado;
   - testar a voz;
@@ -346,8 +349,8 @@ Funcionalidade: Conexão com o jogo
     E ao entrar na pista a leitura passa a seguir os eventos do jogo, sem polling (RN-31)
 
   Cenário [CA-21]: Layout incompatível depois de um update do jogo
-    Dado que o jogo publica a memória com tamanho ou versão diferente do esperado
-    Quando o app tenta conectar
+    Dado que o jogo publica a memória com tamanho diferente do esperado, versão de layout diferente ou dados que quebram as invariantes do SDK por vários frames seguidos
+    Quando o app tenta conectar ou ler
     Então ele não lê os dados e mostra um aviso de versão incompatível (RN-23)
 
   Cenário [CA-22]: Jogo desabilitado é ignorado
