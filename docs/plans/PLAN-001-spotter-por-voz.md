@@ -425,14 +425,13 @@ Origem: T025 e T014. O motor já aceita o `SideHint` (T014). Falta o adaptador:
 
 #### T-13 — Fatia de validação de layout ao conectar
 
-- **Status:** Bloqueado
-- **Bloqueio:** R-01, R-02, R-03, R-04 (REVIEW-T-13-2026-12-01-round2)
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-09
 - **Implementa:** RN-23
 - **Valida:** CA-21
 - **Decisões base:** ADR-003
-- **Telas:** UI-01 (conectando, layoutIncompativel), UI-02 (layoutIncompativel)
+- **Telas:** UI-01 (layoutIncompativel), UI-02 (layoutIncompativel)
 - **Portas de mão única:** nenhuma
 
 **Descrição:**

@@ -76,24 +76,37 @@ public sealed class LmuConnectionTests : IDisposable
     }
 
     [Theory]
-    [InlineData("fase")]
-    [InlineData("realtime")]
-    [InlineData("jogador")]
+    [InlineData("fase acima de 9")]
+    [InlineData("realtime acima de 1")]
+    [InlineData("jogador no limite dos ativos")]
+    [InlineData("contagem negativa")]
+    [InlineData("contagem acima do máximo")]
+    [InlineData("ativos acima do máximo")]
     public void CA_21_invariante_quebrada_por_varios_frames_vira_layout_incompativel(string invariante)
     {
         var data = CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
         WritePlausibleSession(data);
         switch (invariante)
         {
-            case "fase":
-                data.Write(GamePhaseOffset, (byte)200);
+            case "fase acima de 9":
+                data.Write(GamePhaseOffset, (byte)10);
                 break;
-            case "realtime":
-                data.Write(InRealtimeOffset, (byte)7);
+            case "realtime acima de 1":
+                data.Write(InRealtimeOffset, (byte)2);
+                break;
+            case "jogador no limite dos ativos":
+                // Índice igual à contagem de ativos já está fora (0..ativos−1).
+                data.Write(PlayerHasVehicleOffset, (byte)1);
+                data.Write(PlayerVehicleIdxOffset, (byte)1);
+                break;
+            case "contagem negativa":
+                data.Write(NumVehiclesOffset, -1);
+                break;
+            case "contagem acima do máximo":
+                data.Write(NumVehiclesOffset, LmuSharedMemory.MaxVehicles + 1);
                 break;
             default:
-                data.Write(PlayerHasVehicleOffset, (byte)1);
-                data.Write(PlayerVehicleIdxOffset, (byte)3);
+                data.Write(ActiveVehiclesOffset, (byte)(LmuSharedMemory.MaxVehicles + 1));
                 break;
         }
 
@@ -105,6 +118,55 @@ public sealed class LmuConnectionTests : IDisposable
         }
 
         Assert.Equal(ReadResult.LayoutMismatch, source.Read(_frame));
+    }
+
+    [Theory]
+    [InlineData("jogo pausado (fase 9)")]
+    [InlineData("contagens no máximo do SDK")]
+    [InlineData("jogador no último carro ativo")]
+    public void Valores_validos_no_limite_nao_viram_incompativel(string caso)
+    {
+        var data = CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+        WritePlausibleSession(data);
+        switch (caso)
+        {
+            case "jogo pausado (fase 9)":
+                data.Write(GamePhaseOffset, (byte)9);
+                break;
+            case "contagens no máximo do SDK":
+                data.Write(ActiveVehiclesOffset, (byte)LmuSharedMemory.MaxVehicles);
+                data.Write(NumVehiclesOffset, LmuSharedMemory.MaxVehicles);
+                break;
+            default:
+                data.Write(ActiveVehiclesOffset, (byte)3);
+                data.Write(PlayerHasVehicleOffset, (byte)1);
+                data.Write(PlayerVehicleIdxOffset, (byte)2);
+                break;
+        }
+
+        using var source = new LmuTelemetrySource(_names);
+        Assert.True(source.TryConnect());
+        for (var i = 0; i < LmuTelemetrySource.ImplausibleFramesLimit * 2; i++)
+        {
+            Assert.NotEqual(ReadResult.LayoutMismatch, source.Read(_frame));
+        }
+
+        Assert.False(source.IsLayoutIncompatible);
+    }
+
+    [Fact]
+    public void Aviso_da_fonte_some_quando_o_jogo_incompativel_fecha()
+    {
+        var maps = CreateMaps(dataSize: 64 * 1024, track: false);
+        using var source = new LmuTelemetrySource(_names);
+        Assert.False(source.TryConnect());
+        Assert.True(source.IsLayoutIncompatible);
+
+        // O jogo fecha: os objetos de memória deixam de existir.
+        maps.Dispose();
+
+        Assert.False(source.TryConnect());
+        Assert.False(source.IsLayoutIncompatible);
     }
 
     [Fact]
@@ -182,14 +244,28 @@ public sealed class LmuConnectionTests : IDisposable
         data.Write(ElapsedTimeOffset, 0.5);
     }
 
-    private MemoryMappedViewAccessor CreateMaps(long dataSize)
+    private MemoryMappedViewAccessor CreateMaps(long dataSize) => CreateMaps(dataSize, track: true).View;
+
+    private Maps CreateMaps(long dataSize, bool track)
     {
         var data = MemoryMappedFile.CreateNew(_names.Data, dataSize);
         var lockMap = MemoryMappedFile.CreateNew(_names.Lock, Unsafe.SizeOf<LmuLockData>());
-        var view = data.CreateViewAccessor();
-        _resources.Add(view);
-        _resources.Add(data);
-        _resources.Add(lockMap);
-        return view;
+        var maps = new Maps(data.CreateViewAccessor(), data, lockMap);
+        if (track)
+        {
+            _resources.Add(maps);
+        }
+
+        return maps;
+    }
+
+    private sealed record Maps(MemoryMappedViewAccessor View, MemoryMappedFile Data, MemoryMappedFile Lock) : IDisposable
+    {
+        public void Dispose()
+        {
+            View.Dispose();
+            Data.Dispose();
+            Lock.Dispose();
+        }
     }
 }

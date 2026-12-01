@@ -171,6 +171,12 @@ internal sealed class TelemetryPump : IDisposable
         {
             if (!_isEnabled(game))
             {
+                // Jogo desligado nas configurações: não fica aviso dele.
+                if (_incompatibleGame == game)
+                {
+                    _incompatibleGame = GameId.None;
+                }
+
                 continue;
             }
 

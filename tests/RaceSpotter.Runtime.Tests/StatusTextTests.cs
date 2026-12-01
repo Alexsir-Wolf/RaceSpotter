@@ -4,8 +4,15 @@ using RaceSpotter.Telemetry;
 
 namespace RaceSpotter.Runtime.Tests;
 
+[Collection(UiTextCollection.Name)]
 public class StatusTextTests
 {
+    public StatusTextTests()
+    {
+        // O idioma é global: esta coleção roda sem paralelismo com quem o troca (UiTextTests).
+        UiText.Language = "pt-BR";
+    }
+
     private static string Name(GameId game) => game.ToString();
 
     private static ServiceStatus Status(
@@ -22,7 +29,7 @@ public class StatusTextTests
         var status = Status(pausedUntil: DateTime.Now.AddMinutes(5), incompatible: GameId.LeMansUltimate);
 
         Assert.Equal(
-            UiText.Format("status.incompatible", nameof(GameId.LeMansUltimate)),
+            "LeMansUltimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter.",
             StatusText.Line(status, Name, withRate: true));
     }
 
@@ -30,16 +37,15 @@ public class StatusTextTests
     public void Conectado_mostra_a_frequencia_so_no_painel()
     {
         var status = Status(GameId.LeMansUltimate, connected: true, fps: 51);
-        var connected = UiText.Format("status.connected", nameof(GameId.LeMansUltimate));
 
-        Assert.Equal($"{connected} · {UiText.Format("status.rate", 51)}", StatusText.Line(status, Name, withRate: true));
-        Assert.Equal(connected, StatusText.Line(status, Name, withRate: false));
+        Assert.Equal("Conectado ao LeMansUltimate · 51 Hz", StatusText.Line(status, Name, withRate: true));
+        Assert.Equal("Conectado ao LeMansUltimate", StatusText.Line(status, Name, withRate: false));
     }
 
     [Fact]
     public void Sem_jogo_mostra_aguardando()
     {
-        Assert.Equal(UiText.Get("status.waiting"), StatusText.Line(Status(), Name, withRate: true));
+        Assert.Equal("Aguardando um jogo", StatusText.Line(Status(), Name, withRate: true));
     }
 
     [Fact]

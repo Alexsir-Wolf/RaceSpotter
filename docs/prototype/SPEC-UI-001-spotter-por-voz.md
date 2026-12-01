@@ -80,7 +80,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-01.aguardando` | Nenhum jogo conectado | "Aguardando um jogo" | Código |
-| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | Código (T-13) |
+| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | **Não implementado:** o texto existe em `StatusText`, mas o serviço só conhece o jogo depois de conectar (ver lacuna 7) |
 | Layout incompatível | `UI-01.layoutIncompativel` | Layout do jogo não bate (RN-23) | "Le Mans Ultimate: versão do jogo incompatível…" | Código (T-13) |
 | Conectado | `UI-01.conectado` | Jogo conectado | "Conectado ao Le Mans Ultimate" | Código |
 | Silenciado | `UI-01.silenciado` | Silêncio de 10 min ativo | "Silenciado até 14:32" e o item "Voltar a falar" | Código |
@@ -117,7 +117,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-02.aguardando` | Sem jogo | Ponto cinza e "Aguardando um jogo" | Código |
-| Conectando | `UI-02.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" | Código |
+| Conectando | `UI-02.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" | **Não implementado:** inalcançável (ver lacuna 7) |
 | Conectado | `UI-02.conectado` | Jogo conectado | Ponto verde e "Conectado ao Le Mans Ultimate · 51 Hz" | Código e captura |
 | Radar ativo | `UI-02.radar` | Aviso de lado em curso | A zona do lado acende em laranja ou azul | Código e captura |
 | Silenciado | `UI-02.silenciado` | Silêncio ativo | "Silenciado até 14:32" | Código |
@@ -336,6 +336,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | 4 | "Iniciar com o Windows" (UI-03) não tem RN no PRD | Funcionalidade existente sem rastreio | Adicionar uma RN ao PRD-001 ou aceitar como conveniência |
 | 5 | O rótulo diz "ainda aí", mas a frase falada é "Segura!" | Texto da UI desalinhado com a voz | Trocar o rótulo para "Repetir 'Segura!' a cada" |
 | 6 | O histórico (UI-02) descreve só os avisos de esquerda e direita; os de oval aparecem como esquerda e direita | Pequena divergência no modo oval | Aceitar ou mostrar "por dentro" e "por fora" no modo oval |
+| 7 | Estados `.conectando` (UI-01 e UI-02) inalcançáveis: a conexão é tentada abrindo a memória do jogo, sem consultar processos, então não há "jogo aberto e ainda não conectado" | O texto "conectando…" nunca aparece | Remover o estado ou detectá-lo sem voltar a enumerar processos no ocioso |
 
 ---
 

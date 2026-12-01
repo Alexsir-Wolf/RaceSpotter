@@ -86,6 +86,19 @@ public sealed class TelemetryPumpTests : IDisposable
     }
 
     [Fact]
+    public void Aviso_some_quando_o_jogo_e_desabilitado()
+    {
+        _source.ConnectResult = false;
+        _source.IsLayoutIncompatible = true;
+        _pump.Step(At(0));
+
+        _enabled = false;
+        _pump.Step(TelemetryPump.ConnectInterval);
+
+        Assert.Equal(GameId.None, _pump.IncompatibleGame);
+    }
+
+    [Fact]
     public void Jogo_aberto_conecta_e_entrega_o_frame_ao_motor()
     {
         _source.Reads.Enqueue(ReadResult.NewData);
