@@ -5,8 +5,8 @@ Teste no jogo de verdade, feito pelo usuário. Cada item é ✅, ❌ ou "não se
 ## Preparação
 
 1. Instale o RaceSpotter (`RaceSpotter-win-Setup.exe`, artefato `racespotter-instalador` da CI) ou rode o zip portátil.
-2. Confira o tray: o ícone do radar aparece e o menu mostra "Aguardando um jogo".
-3. Em **Voz e idioma**, ouça "Carro à esquerda" e "Livre dos dois lados". A voz precisa estar clara, com o efeito de rádio.
+2. Confira o tray: o ícone do RaceSpotter aparece e o menu mostra "Aguardando um jogo".
+3. Em **Voz e idioma**, ouça "Carro na esquerda!" e "Tá limpo!". A voz precisa estar clara, com o efeito de rádio.
 4. Para os itens 1 a 3 da tabela abaixo, deixe o `rsrecorder` gravando em paralelo:
    ```
    dotnet rsrecorder.dll record lmu-teste.rsrec lmu
@@ -22,16 +22,16 @@ Sessão sugerida: corrida offline com 20 ou mais carros de IA, em pista mista (e
 | 1 | Abrir o LMU e entrar na pista | Em até 2 s o Painel mostra "Conectado ao Le Mans Ultimate" e ~60 Hz |
 | 2 | Ficar parado no box / pit lane | Nenhum aviso |
 | 3 | Sair do pit e acelerar (> 36 km/h) | Nenhum aviso sem carro por perto |
-| 4 | Ser ultrapassado pela esquerda | "Carro à esquerda", depois "Ainda aí" a cada ~3 s, depois "Livre à esquerda" logo depois de o carro passar |
-| 5 | Ultrapassar um carro pela direita | "Carro à direita" … "Livre à direita" |
-| 6 | Carro de cada lado (largada, curva 1) | "Três lado a lado, você no meio" |
-| 7 | Dois carros do mesmo lado em faixas diferentes | "Três lado a lado, dois à sua esquerda/direita" |
-| 8 | Fila indiana ao seu lado (um atrás do outro, mesma faixa) | Um único "Carro à esquerda", sem "três lado a lado" |
+| 4 | Ser ultrapassado pela esquerda | "Carro na esquerda!", depois "Segura!" a cada ~3 s, depois "Limpo na esquerda!" logo depois de o carro passar |
+| 5 | Ultrapassar um carro pela direita | "Carro na direita!" … "Limpo na direita!" |
+| 6 | Carro de cada lado (largada, curva 1) | "Três lado a lado, você no meio!" |
+| 7 | Dois carros do mesmo lado em faixas diferentes | "Dois na esquerda!" ou "Dois na direita!" |
+| 8 | Fila indiana ao seu lado (um atrás do outro, mesma faixa) | Um único "Carro na esquerda!", sem "três lado a lado" |
 | 9 | Rival rodando ou atravessado ao lado | Sem aviso falso |
 | 10 | Rival entrando no pit lane ao seu lado | Ignorado (com a opção ligada) |
 | 11 | Volta de formação | Silêncio |
 | 12 | Replay ou câmera em outro carro | Silêncio |
-| 13 | Falar "Testar voz" no tray e, logo depois, provocar um "Carro à esquerda" | O spotter corta o teste na hora |
+| 13 | Falar "Testar voz" no tray e, logo depois, provocar um "Carro na esquerda!" | O spotter corta o teste na hora |
 | 14 | Desligar o spotter no tray | Nenhum aviso até religar |
 | 15 | "Silenciar por 10 minutos" | Silêncio; o tray mostra até quando |
 | 16 | Fechar o LMU | Em até ~5 s o Painel volta a "Aguardando um jogo" |

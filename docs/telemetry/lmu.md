@@ -41,4 +41,5 @@
 
 - **Layout:** os testes conferem tamanhos e offsets contra o cálculo feito à mão a partir dos headers (`LmuLayoutTests`). Os dois batem em todas as structs.
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
-- **No jogo:** pendente de teste com o LMU aberto: `rsrecorder record lmu.rsrec lmu` mostra os avisos ao vivo.
+- **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
+- **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão.

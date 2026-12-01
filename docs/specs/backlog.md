@@ -23,6 +23,10 @@ O RaceSpotter passaria a falar também sobre a corrida, não só sobre carro ao 
 
 ## Outros
 
+- **Achados do teste da 0.1.0 no LMU:**
+  - O Painel mostra "Conectado" com 0 Hz no menu do jogo. Mostrar "Jogo aberto, aguardando sessão".
+  - Ao conectar no menu, os eventos `LMU_Data_*` ainda não existem e não são reabertos depois, então a leitura cai para polling a cada 10 ms. Reabrir os eventos quando surgirem.
+  - O app fica em ~265 MB de memória (176 MB privados) no tray depois de abrir a janela. Investigar: liberar a janela ao fechar e medir partindo só do tray.
 - Escolha do dispositivo de saída de áudio (T051).
 - Perfis de configuração por jogo (T052).
 - Adaptadores AMS2, ACC e iRacing (T022, T023 e T025), que dependem dos layouts oficiais.
