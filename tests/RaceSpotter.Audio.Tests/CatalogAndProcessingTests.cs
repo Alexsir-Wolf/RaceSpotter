@@ -32,7 +32,7 @@ public class PhraseCatalogTests
     public void Idioma_cai_para_a_lingua_quando_a_regiao_nao_existe()
     {
         Assert.Equal(PhraseCatalog.Spotter.Texts("spotter.car_left", "en"), PhraseCatalog.Spotter.Texts("spotter.car_left", "en-GB"));
-        Assert.Equal("Carro à esquerda.", PhraseCatalog.Spotter.Texts("spotter.car_left", "pt-BR")[0]);
+        Assert.Equal("Carro na esquerda!", PhraseCatalog.Spotter.Texts("spotter.car_left", "pt-BR")[0]);
         Assert.Empty(PhraseCatalog.Spotter.Texts("chave.inexistente", "pt-BR"));
     }
 }
