@@ -6,7 +6,7 @@
 Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fase.
 
 ## F0: Fundação
-- [x] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`. **Pendente:** `LICENSE`, ainda a definir
+- [x] T001: Criar o repositório `Alexsir-Wolf/RaceSpotter`, com `README`, `THIRD-PARTY-NOTICES.md` (dependências e SDKs dos jogos), `.gitignore` e `.editorconfig`. `LICENSE` MIT, definido em 2026-11-30
 - [x] T002: Criar a solução e os projetos da §2 do plano, com `Directory.Build.props` (net10.0, nullable, TreatWarningsAsErrors, AOT analyzers, InvariantGlobalization=false)
 - [x] T003: CI no GitHub Actions: build, testes e `publish -p:PublishAot=true` falhando com warning de trimming/AOT
 - [x] T004: "Hello tray" em Avalonia publicado em AOT, com tamanho e startup medidos (linha de base para RNF-08/09). Build AOT da CI, medido localmente em 2026-11-30:
@@ -67,5 +67,5 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [ ] T061: Teste manual nos 4 jogos (CA-03). Roteiro pronto em `docs/testes/manual.md` (18 situações no LMU) ✅; **falta:** execução por você
 - [x] T062: Empacotar com Velopack (`vpk pack`): `Setup.exe` único, zip portátil e feed de atualização; integrar `VelopackApp.Build().Run()` no início do app e a checagem de atualização no tray. A CI gera `RaceSpotter-win-Setup.exe`, o zip portátil e o feed (artefato `racespotter-instalador`)
 - [ ] T063: Release 0.1.0 no GitHub com o instalador, o zip portátil e os pacotes de voz como assets
-- [ ] T064: **Assinatura de código (Authenticode)** do exe e do `Setup.exe`. Motivo: o Smart App Control do Windows bloqueou o exe AOT não assinado nesta máquina e pode bloquear o app para usuários. Opções: Azure Trusted Signing (pago, barato) ou SignPath (grátis para open source)
-- [ ] T065: **Origem das atualizações:** com o repositório privado, o Velopack não consegue baixar releases do GitHub. Decidir entre tornar o repositório público, publicar as releases num repositório público separado ou usar outra hospedagem
+- [ ] T064: **Assinatura de código (Authenticode)** do exe e do `Setup.exe`. **Decidido:** SignPath Foundation, grátis para open source (inscrever o projeto). Motivo: o Smart App Control do Windows bloqueou o exe AOT não assinado nesta máquina e pode bloquear o app para usuários. Opções: Azure Trusted Signing (pago, barato) ou SignPath (grátis para open source)
+- [x] T065: **Origem das atualizações:** decidido em 2026-11-30 tornar o repositório público (MIT). O Velopack usa as releases públicas do GitHub
