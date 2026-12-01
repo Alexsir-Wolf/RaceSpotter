@@ -41,7 +41,14 @@ Avisa carro ao lado, três lado a lado e pista livre, como o spotter no rádio d
 2. Rode o instalador. Ele não pede administrador.
 3. Abra o jogo e entre na pista. O RaceSpotter conecta sozinho, e o ícone fica no tray.
 
-> O Windows pode mostrar "O Windows protegeu o computador" enquanto o app ainda não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
+### Aviso do Windows (app sem assinatura digital)
+
+As primeiras versões saem **sem assinatura digital** (Authenticode). Já pedimos a assinatura gratuita para projetos open source da [SignPath Foundation](https://signpath.org) (veja a [política de assinatura](#política-de-assinatura-de-código)). Enquanto ela não sai, o Windows pode reagir de duas formas:
+
+- **SmartScreen:** aparece "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+- **Controle Inteligente de Aplicativos** (Smart App Control), que vem ligado em algumas instalações novas do Windows 11: ele bloqueia apps sem assinatura e não oferece opção de liberar. Para usar o RaceSpotter, é preciso desligá-lo em **Segurança do Windows → Controle de aplicativos e do navegador**. No Windows, essa escolha é definitiva: depois de desligado, ele não volta a ser ligado.
+
+Quer conferir o que está rodando? Todo instalador é gerado pelo GitHub Actions direto deste código ([workflow de release](.github/workflows/release.yml)), e você pode compilar o app você mesmo (veja [Para desenvolvedores](#para-desenvolvedores)).
 
 ## Configurar
 
@@ -116,6 +123,17 @@ Correções, novos jogos, vozes e traduções são bem-vindos.
 - **Aviso errado no jogo?** Grave a sessão com o `rsrecorder` (`rsrecorder record sessao.rsrec`) e anexe o arquivo na issue: dá para reproduzir exatamente o que aconteceu.
 - **Novo jogo?** Os adaptadores usam só a documentação e os SDKs oficiais de cada jogo.
 - **Nova voz ou idioma?** Comece pelo [catálogo de frases](catalog/spotter.json) e pelo [guia de gravação](docs/voice-packs/gravacao.md).
+
+## Política de assinatura de código
+
+Assinatura de código gratuita fornecida pela [SignPath.io](https://about.signpath.io), com certificado da [SignPath Foundation](https://signpath.org). Até a aprovação, as versões saem sem assinatura.
+
+- **Só o que sai deste repositório é assinado:** os binários são compilados pelo GitHub Actions a partir do código público, nunca numa máquina pessoal.
+- **Papéis:**
+  - autores (*committers*): [Alexsir-Wolf](https://github.com/Alexsir-Wolf);
+  - revisores (*reviewers*): [Alexsir-Wolf](https://github.com/Alexsir-Wolf);
+  - aprovação de cada release (*approvers*): [Alexsir-Wolf](https://github.com/Alexsir-Wolf).
+- **Privacidade:** o RaceSpotter não envia nenhum dado para outros sistemas. A única conexão de rede é a checagem de atualização, que consulta as releases públicas deste repositório no GitHub. A telemetria do jogo é lida só na memória local e não sai do seu computador.
 
 ## Licença
 
