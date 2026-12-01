@@ -11,6 +11,7 @@
     <Project Path="tests/RaceSpotter.Audio.Tests/RaceSpotter.Audio.Tests.csproj" />
     <Project Path="tests/RaceSpotter.Benchmarks/RaceSpotter.Benchmarks.csproj" />
     <Project Path="tests/RaceSpotter.Core.Tests/RaceSpotter.Core.Tests.csproj" />
+    <Project Path="tests/RaceSpotter.Runtime.Tests/RaceSpotter.Runtime.Tests.csproj" />
     <Project Path="tests/RaceSpotter.Telemetry.Tests/RaceSpotter.Telemetry.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">

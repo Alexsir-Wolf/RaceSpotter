@@ -1,0 +1,350 @@
+using System.Diagnostics;
+using System.Runtime;
+using System.Runtime.Versioning;
+using RaceSpotter.Audio;
+using RaceSpotter.Audio.Packs;
+using RaceSpotter.Audio.Windows;
+using RaceSpotter.Core.Spotter;
+using RaceSpotter.Core.Telemetry;
+using RaceSpotter.Localization;
+using RaceSpotter.Telemetry;
+
+namespace RaceSpotter.Runtime;
+
+/// <summary>Um aviso falado, para o histórico da UI.</summary>
+public readonly record struct SpokenCall(DateTime Time, SpotterCall Call, string? PhraseKey);
+
+/// <summary>Estado do serviço para a UI. Lido sem trava; valores podem estar um frame atrasados.</summary>
+public sealed record ServiceStatus(
+    GameId Game,
+    bool Connected,
+    int FramesPerSecond,
+    int AnnouncedLeft,
+    int AnnouncedRight,
+    bool SpotterEnabled,
+    DateTime? PausedUntil,
+    string? VoicePackName,
+    string? AudioError);
+
+/// <summary>
+/// Pipeline em tempo real (T054): detecta o jogo, lê a telemetria numa thread própria, roda o motor e entrega
+/// as falas ao mixer. A UI só lê <see cref="Status"/> e envia comandos.
+/// </summary>
+[SupportedOSPlatform("windows")]
+public sealed class SpotterService : IDisposable
+{
+    private const int HistorySize = 32;
+
+    private readonly VoiceMixer _mixer = new();
+    private readonly SpotterEngine _engine = new();
+    private readonly GameDetector _detector = new();
+    private readonly SpokenCall[] _history = new SpokenCall[HistorySize];
+    private readonly Lock _historyLock = new();
+    private readonly Phrase?[] _phraseByCall = new Phrase?[Enum.GetValues<SpotterCall>().Length];
+
+    private WasapiOutput? _output;
+    private Thread? _thread;
+    private volatile bool _running;
+    private volatile AppSettings _settings;
+    private volatile PhraseTable? _phrases;
+    private volatile string? _packName;
+    private int _historyCount;
+    private int _fps;
+    private volatile GameId _game;
+    private volatile bool _connected;
+    private long _pausedUntilTicks;
+    private AudioClip? _openBeep;
+    private AudioClip? _closeBeep;
+
+    public SpotterService(AppSettings settings)
+    {
+        _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+    }
+
+    /// <summary>Pacotes de voz instalados, carregados em segundo plano.</summary>
+    public IReadOnlyList<VoicePack> Packs { get; private set; } = [];
+
+    public string? AudioError { get; private set; }
+
+    /// <summary>Os pacotes terminaram de carregar (disparado numa thread de segundo plano).</summary>
+    public event Action? PacksLoaded;
+
+    public ServiceStatus Status => new(
+        _game,
+        _connected,
+        Volatile.Read(ref _fps),
+        _engine.AnnouncedLeft,
+        _engine.AnnouncedRight,
+        _settings.SpotterEnabled,
+        PausedUntil,
+        _packName,
+        AudioError);
+
+    private DateTime? PausedUntil
+    {
+        get
+        {
+            var ticks = Volatile.Read(ref _pausedUntilTicks);
+            return ticks > DateTime.UtcNow.Ticks ? new DateTime(ticks, DateTimeKind.Utc).ToLocalTime() : null;
+        }
+    }
+
+    /// <summary>Pastas onde os pacotes são procurados: ao lado do executável e em %APPDATA%.</summary>
+    public static IReadOnlyList<string> PackFolders { get; } =
+    [
+        Path.Combine(AppContext.BaseDirectory, "packs"),
+        Path.Combine(SettingsStore.AppDataFolder, "packs"),
+    ];
+
+    /// <summary>Abre o áudio, carrega os pacotes em segundo plano e inicia a thread de telemetria.</summary>
+    public void Start()
+    {
+        if (_thread is not null)
+        {
+            return;
+        }
+
+        try
+        {
+            _output = new WasapiOutput(_mixer);
+            var info = _output.Start();
+            _openBeep = RadioBeeps.Open(info.SampleRate);
+            _closeBeep = RadioBeeps.Close(info.SampleRate);
+            _ = Task.Run(() => LoadPacks(info.SampleRate));
+        }
+        catch (InvalidOperationException ex)
+        {
+            AudioError = ex.InnerException?.Message ?? ex.Message;
+            _output?.Dispose();
+            _output = null;
+        }
+
+        Apply(_settings);
+        _running = true;
+        _thread = new Thread(TelemetryLoop) { IsBackground = true, Name = "RaceSpotter telemetria", Priority = ThreadPriority.AboveNormal };
+        _thread.Start();
+    }
+
+    /// <summary>Aplica novas configurações em tempo real (troca atômica de referências).</summary>
+    public void Apply(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings;
+        _engine.Options = settings.ToSpotterOptions();
+        _mixer.Volume = (float)settings.Volume;
+        _mixer.Radio = settings.ToRadioSettings();
+        _mixer.StartBeep = settings.StartBeep ? _openBeep : null;
+        _mixer.EndBeep = settings.EndBeep ? _closeBeep : null;
+        RebuildPhrases();
+    }
+
+    /// <summary>Silencia o spotter por um tempo (menu do tray).</summary>
+    public void PauseFor(TimeSpan duration) =>
+        Volatile.Write(ref _pausedUntilTicks, DateTime.UtcNow.Add(duration).Ticks);
+
+    public void Resume() => Volatile.Write(ref _pausedUntilTicks, 0);
+
+    /// <summary>Toca uma frase pela chave (ex.: teste de voz). Chamado fora da thread de telemetria.</summary>
+    public bool Say(string key)
+    {
+        if (_phrases is not { } table || !table.TryGet(key, out var phrase))
+        {
+            return false;
+        }
+
+        lock (_historyLock)
+        {
+            // TryPlay exige um único produtor; o lock evita concorrência com a thread de telemetria.
+            return _mixer.TryPlay(phrase.Next(), VoicePriority.Normal, phrase.ApplyRadio);
+        }
+    }
+
+    /// <summary>Últimos avisos falados, do mais recente para o mais antigo.</summary>
+    public IReadOnlyList<SpokenCall> History()
+    {
+        lock (_historyLock)
+        {
+            var count = Math.Min(_historyCount, HistorySize);
+            var result = new SpokenCall[count];
+            for (var i = 0; i < count; i++)
+            {
+                result[i] = _history[(_historyCount - 1 - i) % HistorySize];
+            }
+
+            return result;
+        }
+    }
+
+    public void Dispose()
+    {
+        _running = false;
+        _thread?.Join();
+        _output?.Dispose();
+    }
+
+    private void LoadPacks(int sampleRate)
+    {
+        var packs = new List<VoicePack>();
+        foreach (var folder in PackFolders.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*.rspack"))
+            {
+                try
+                {
+                    packs.Add(VoicePack.Load(file, sampleRate));
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException)
+                {
+                    Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
+                }
+            }
+        }
+
+        Packs = packs;
+        RebuildPhrases();
+        PacksLoaded?.Invoke();
+    }
+
+    private void RebuildPhrases()
+    {
+        var packs = Packs;
+        if (packs.Count == 0)
+        {
+            return;
+        }
+
+        var settings = _settings;
+        var primary = packs.FirstOrDefault(p => p.Manifest.Id == settings.VoicePackId)
+            ?? packs.FirstOrDefault(p => p.Manifest.Locale.Equals(settings.UiLanguage, StringComparison.OrdinalIgnoreCase))
+            ?? packs[0];
+
+        var table = PhraseTable.Build(PhraseCatalog.Spotter.Keys, primary, packs);
+        foreach (var call in Enum.GetValues<SpotterCall>())
+        {
+            var key = CallPhrases.KeyFor(call, settings.OvalMode, settings.OvalInsideIsLeft, settings.ThreeWideCalls);
+            _phraseByCall[(int)call] = key is not null && table.TryGet(key, out var phrase) ? phrase : null;
+        }
+
+        _phrases = table;
+        _packName = primary.Manifest.Name;
+    }
+
+    private void TelemetryLoop()
+    {
+        var frame = new TelemetryFrame();
+        ITelemetrySource? source = null;
+        var clock = Stopwatch.StartNew();
+        var nextDetection = TimeSpan.Zero;
+        var secondStart = TimeSpan.Zero;
+        var framesThisSecond = 0;
+
+        while (_running)
+        {
+            // Detecção do jogo uma vez por segundo, fora do caminho crítico.
+            if (clock.Elapsed >= nextDetection)
+            {
+                nextDetection = clock.Elapsed + TimeSpan.FromSeconds(1);
+                var game = _detector.Detect();
+                if (game != _game || (source is not null && !IsEnabled(game)))
+                {
+                    source?.Dispose();
+                    source = IsEnabled(game) ? TelemetrySources.Create(game) : null;
+                    _game = game;
+                    _connected = false;
+                    _engine.Reset();
+                }
+
+                if (source is not null && !source.IsConnected)
+                {
+                    _connected = source.TryConnect();
+                    GCSettings.LatencyMode = _connected ? GCLatencyMode.SustainedLowLatency : GCLatencyMode.Interactive;
+                }
+            }
+
+            if (source is null || !source.IsConnected)
+            {
+                Volatile.Write(ref _fps, 0);
+                Thread.Sleep(200);
+                continue;
+            }
+
+            source.WaitForData(TimeSpan.FromMilliseconds(100));
+            var result = source.Read(frame);
+            if (result is ReadResult.NotConnected or ReadResult.LayoutMismatch)
+            {
+                source.Disconnect();
+                _connected = false;
+                continue;
+            }
+
+            if (result == ReadResult.NewData)
+            {
+                framesThisSecond++;
+                var call = _engine.Update(frame);
+                if (call != SpotterCall.None)
+                {
+                    Speak(call);
+                }
+            }
+
+            if (clock.Elapsed - secondStart >= TimeSpan.FromSeconds(1))
+            {
+                Volatile.Write(ref _fps, framesThisSecond);
+                framesThisSecond = 0;
+                secondStart = clock.Elapsed;
+            }
+        }
+
+        source?.Dispose();
+    }
+
+    private void Speak(SpotterCall call)
+    {
+        if (!_settings.SpotterEnabled || PausedUntil is not null)
+        {
+            return;
+        }
+
+        var phrase = _phraseByCall[(int)call];
+        lock (_historyLock)
+        {
+            if (phrase is not null)
+            {
+                _mixer.TryPlay(phrase.Next(), VoicePriority.Spotter, phrase.ApplyRadio);
+            }
+
+            _history[_historyCount % HistorySize] = new SpokenCall(DateTime.Now, call, phrase?.Key);
+            _historyCount++;
+        }
+    }
+
+    private bool IsEnabled(GameId game) => game switch
+    {
+        GameId.LeMansUltimate => _settings.LeMansUltimateEnabled,
+        GameId.Automobilista2 => _settings.Automobilista2Enabled,
+        GameId.AssettoCorsaCompetizione => _settings.AccEnabled,
+        GameId.IRacing => _settings.IRacingEnabled,
+        _ => false,
+    };
+}
+
+/// <summary>Bipes de rádio sintetizados (sem arquivos de áudio no app).</summary>
+internal static class RadioBeeps
+{
+    public static AudioClip Open(int sampleRate) => Tone("radio.open", sampleRate, 1250, 0.06);
+
+    public static AudioClip Close(int sampleRate) => Tone("radio.close", sampleRate, 950, 0.07);
+
+    private static AudioClip Tone(string key, int sampleRate, double hz, double seconds)
+    {
+        var samples = new float[(int)(seconds * sampleRate)];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var t = (double)i / sampleRate;
+            var envelope = Math.Min(1, Math.Min(t, seconds - t) / 0.005);
+            samples[i] = (float)(0.25 * envelope * Math.Sin(2 * Math.PI * hz * t));
+        }
+
+        return new AudioClip(key, samples, sampleRate);
+    }
+}
