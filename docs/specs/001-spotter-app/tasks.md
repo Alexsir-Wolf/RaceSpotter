@@ -60,7 +60,12 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T054: Pipeline em tempo real (`SpotterService`, plano §3): detecção do jogo a 1 Hz, thread de telemetria, motor, frase pré-resolvida por aviso (zero alocação), mixer e saída de áudio, pacotes carregados em segundo plano, histórico para a UI. **Pendente:** validação no jogo
 
 ## F6: Validação e release
-- [ ] T060: Rodar os benchmarks e registrar os resultados de RNF-01..08 em máquina de referência
+- [ ] T060: Rodar os benchmarks e registrar os resultados de RNF-01..08 em máquina de referência. Parcial (build JIT, 2026-11-30):
+  - só no tray, sem jogo: **0,36% de um núcleo** (RNF-03 < 1%). Antes eram 4,5%, porque a detecção enumerava os processos 5×/s; agora o app conecta tentando abrir a memória do jogo
+  - working set de ~137 MB com os dois pacotes carregados (RNF-04 < 150 MB); a medição AOT está pendente
+  - com a janela aberta, ~1–5% por thread; o pico do processo vem de threads temporárias de JIT e renderização
 - [ ] T061: Teste manual nos 4 jogos (CA-03): roteiro em `docs/testes/manual.md`, executado por você
 - [ ] T062: Empacotar com Velopack (`vpk pack`): `Setup.exe` único, zip portátil e feed de atualização; integrar `VelopackApp.Build().Run()` no início do app e a checagem de atualização no tray
 - [ ] T063: Release 0.1.0 no GitHub com o instalador, o zip portátil e os pacotes de voz como assets
+- [ ] T064: **Assinatura de código (Authenticode)** do exe e do `Setup.exe`. Motivo: o Smart App Control do Windows bloqueou o exe AOT não assinado nesta máquina e pode bloquear o app para usuários. Opções: Azure Trusted Signing (pago, barato) ou SignPath (grátis para open source)
+- [ ] T065: **Origem das atualizações:** com o repositório privado, o Velopack não consegue baixar releases do GitHub. Decidir entre tornar o repositório público, publicar as releases num repositório público separado ou usar outra hospedagem
