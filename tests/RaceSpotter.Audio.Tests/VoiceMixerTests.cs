@@ -120,6 +120,48 @@ public class VoiceMixerTests
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
+
+    [Fact]
+    public void Fala_normal_abre_o_radio_com_bipe_e_fecha_com_bipe()
+    {
+        var mixer = CreateMixer();
+        mixer.StartBeep = Constant("bipe_abre", 0.9f, 20);
+        mixer.EndBeep = Constant("bipe_fecha", -0.9f, 10);
+        mixer.TryPlay(Constant("chefe", 0.5f, 50), VoicePriority.Normal, applyRadio: false);
+
+        var output = Render(mixer, 100);
+
+        Assert.All(output[..20], s => Assert.Equal(0.9f, s));
+        Assert.All(output[20..70], s => Assert.Equal(0.5f, s));
+        Assert.All(output[70..80], s => Assert.Equal(-0.9f, s));
+        Assert.All(output[80..], s => Assert.Equal(0f, s));
+    }
+
+    [Fact]
+    public void Spotter_nao_espera_o_bipe_de_abertura()
+    {
+        var mixer = CreateMixer();
+        mixer.StartBeep = Constant("bipe_abre", 0.9f, 20);
+        mixer.TryPlay(Constant("carro_esquerda", 0.5f, 50), VoicePriority.Spotter, applyRadio: false);
+
+        var output = Render(mixer, 10);
+
+        Assert.All(output, s => Assert.Equal(0.5f, s));
+    }
+
+    [Fact]
+    public void Fala_nova_corta_o_bipe_de_fechamento()
+    {
+        var mixer = CreateMixer();
+        mixer.EndBeep = Constant("bipe_fecha", -0.9f, 100);
+        mixer.TryPlay(Constant("livre", 0.5f, 10), VoicePriority.Spotter, applyRadio: false);
+        Render(mixer, 20); // fala e começo do bipe de fechamento
+
+        mixer.TryPlay(Constant("carro_direita", 0.3f, 10), VoicePriority.Spotter, applyRadio: false);
+        var output = Render(mixer, 10);
+
+        Assert.All(output, s => Assert.Equal(0.3f, s));
+    }
 }
 
 public class RadioEffectTests

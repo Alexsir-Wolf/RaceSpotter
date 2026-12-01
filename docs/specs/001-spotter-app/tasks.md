@@ -40,8 +40,8 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T030: **Spike S-01**: decidido WASAPI próprio com `[GeneratedComInterface]`, porque o NAudio usa interop COM clássico, incompatível com NativeAOT. Ver `docs/adr/0001-saida-de-audio.md`. Tenta `IAudioClient3` para período mínimo, com volta automática para o modo clássico
 - [x] T031: Fila SPSC sem trava (telemetria → áudio) e thread de render com MMCSS "Pro Audio"
 - [x] T032: Mixer com canal de voz único e interrupção por prioridade, com fade de 3 ms. Medido nesta máquina: render da fala nova p99 ≈ 9,5 ms
-- [ ] T033: Carga de `.rspack`: manifesto (STJ source-gen), Opus → PCM com Concentus em segundo plano e tabela de fallback resolvida no load
-- [ ] T034 [P]: DSP de rádio (biquad de 300 a 3400 Hz, compressor, soft clip, chiado) ✅; **falta:** bips de início/fim
+- [x] T033: Carga de `.rspack` (zip ou pasta) com `pack.json` lido por JSON source-gen. Os clipes ficam em `.rsop` (pacotes Opus de 20 ms com framing próprio, sem Ogg), são decodificados com Concentus (C# puro) e convertidos para a taxa do dispositivo. A `PhraseTable` resolve as reservas no carregamento (pacote → mesmo idioma → inglês), lista as frases ausentes e sorteia a variação sem repetir a anterior
+- [x] T034 [P]: DSP de rádio (biquad de 300 a 3400 Hz, compressor, soft clip, chiado) e bipes de abertura/fechamento. O spotter não espera o bipe de abertura, para não atrasar o aviso
 - [x] T035: Medição com `audioprobe`: do pedido até soar, p99 ≈ 24,5 ms (meta ≤ 30 ms). O motor de áudio do Windows ficou em 10 ms porque o driver não oferece período menor em modo compartilhado
 
 ## F4: Voz e idiomas (RF-10, RF-14, RF-15)

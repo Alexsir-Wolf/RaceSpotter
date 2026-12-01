@@ -10,6 +10,10 @@
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Áudio">
+    <PackageVersion Include="Concentus" Version="2.2.3" />
+  </ItemGroup>
+
   <ItemGroup Label="Testes e medição">
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
