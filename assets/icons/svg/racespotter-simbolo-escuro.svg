@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="RaceSpotter (fundo escuro)">
+  <title>RaceSpotter (fundo escuro)</title>
+  <defs>
+    <mask id="c" maskUnits="userSpaceOnUse" x="-10" y="-10" width="100" height="100">
+      <rect x="-10" y="-10" width="100" height="100" fill="#fff"/>
+      <rect x="39.25" y="15.25" width="11.5" height="15.5" rx="5.75" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M18 52V20A8 8 0 0 1 26 12H34A11 11 0 0 1 34 34H27L46 52" fill="none" stroke="#E8ECF2" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" mask="url(#c)"/>
+  <rect x="40.5" y="16.5" width="9" height="13" rx="4.5" fill="#FFB020"/>
+</svg>

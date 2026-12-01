@@ -9,6 +9,7 @@
     <OptimizationPreference>Speed</OptimizationPreference>
     <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <ApplicationIcon>..\..\assets\icons\ico\racespotter.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +21,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RaceSpotter.Runtime\RaceSpotter.Runtime.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo (assets/icons): embutido no app como recurso Avalonia. -->
+    <AvaloniaResource Include="..\..\assets\icons\ico\*.ico" Link="Assets\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\..\assets\icons\png\racespotter-simbolo-escuro-512.png" Link="Assets\simbolo-escuro.png" />
   </ItemGroup>
 
   <ItemGroup>

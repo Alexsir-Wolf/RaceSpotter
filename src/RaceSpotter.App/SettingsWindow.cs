@@ -37,7 +37,7 @@ internal sealed class SettingsWindow : Window
         MinWidth = 900;
         MinHeight = 560;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Icon = RadarIcon.Create();
+        Icon = AppIcons.App();
         Background = Palette.Background;
         FontFamily = Palette.Heading;
 
@@ -73,7 +73,7 @@ internal sealed class SettingsWindow : Window
     private Control BuildSidebar()
     {
         var logo = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(8, 0, 0, 24) };
-        logo.Children.Add(new Image { Source = RadarIcon.CreateBitmap(56), Width = 28, Height = 28 });
+        logo.Children.Add(new Image { Source = AppIcons.SymbolForDarkBackground(), Width = 28, Height = 28 });
         logo.Children.Add(new TextBlock { Text = "RaceSpotter", FontSize = 20, FontWeight = FontWeight.Bold, Foreground = Palette.Text, VerticalAlignment = VerticalAlignment.Center });
 
         var footer = new TextBlock
