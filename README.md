@@ -2,29 +2,88 @@
 
 <h1 align="center">RaceSpotter</h1>
 
-Spotter por voz para automobilismo virtual: avisa carro à esquerda, à direita, três lado a lado e pista livre. É feito para pesar pouco durante a corrida e falar bem em **português do Brasil**, com suporte a outros idiomas.
+<p align="center"><b>Spotter por voz para simracing, leve e em português do Brasil.</b><br>
+Avisa carro ao lado, três lado a lado e pista livre, como o spotter no rádio da equipe.</p>
+
+<p align="center">
+  <a href="https://github.com/Alexsir-Wolf/RaceSpotter/actions/workflows/ci.yml"><img src="https://github.com/Alexsir-Wolf/RaceSpotter/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Alexsir-Wolf/RaceSpotter/releases"><img src="https://img.shields.io/github/v/release/Alexsir-Wolf/RaceSpotter?include_prereleases&label=vers%C3%A3o" alt="Versão"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 e 11">
+</p>
+
+<p align="center"><img src="docs/images/painel.png" width="760" alt="Painel do RaceSpotter com o radar lateral, a voz ativa e os últimos avisos"></p>
+
+> **Em desenvolvimento.** A primeira versão (0.1.0) traz o spotter para o **Le Mans Ultimate**. Os outros jogos vêm nas próximas versões.
+
+## O que ele faz
+
+- **Avisa quem está ao seu lado:** "Carro na esquerda!", "Segura!" (ainda ao lado), "Limpo na direita!", "Três lado a lado, você no meio!".
+- **Fala como rádio de equipe brasileira:** frases curtas, no tom do rádio de corrida, com efeito de rádio em tempo real.
+- **Não atrapalha o jogo:** usa menos de 1% de CPU e fica no tray (perto do relógio) durante a corrida.
+- **É rápido:** do frame do jogo até a fala começar, ~25 ms. Um aviso novo do spotter corta na hora qualquer outra fala.
+- **Funciona sozinho:** detecta o jogo quando ele abre e conecta sem plugin, porque lê a telemetria que o próprio jogo publica.
+- **Tem modo oval:** fala "por dentro" e "por fora" em vez de esquerda e direita.
+- **Atualiza sozinho:** a versão nova é baixada em segundo plano, e você escolhe quando reiniciar, nunca no meio da corrida.
+
+## Jogos
 
 | Jogo | Situação |
 |---|---|
-| Le Mans Ultimate | ✅ disponível, em teste |
-| Automobilista 2 | 🔜 em breve |
-| Assetto Corsa Competizione | 🔜 em breve |
-| iRacing | 🔜 em breve |
-
-- **Sem plugin:** lê a memória compartilhada que o próprio jogo publica.
-- **Vozes:** pacotes gravados por locutores ou de TTS neural pré-gerado, com efeito de rádio em tempo real. Já vem com vozes em pt-BR e em inglês.
-- **Leve:** o caminho da telemetria até o aviso leva ~1 µs por frame, a fala começa em ~25 ms e o app usa menos de 1% de CPU durante a corrida.
-- **Plataforma:** Windows 10/11 x64. O instalador é único, não pede administrador e se atualiza sozinho.
-
-> Em desenvolvimento. Spec, plano e tarefas ficam em [`docs/specs/001-spotter-app`](docs/specs/001-spotter-app).
+| Le Mans Ultimate | ✅ disponível (0.1.0), em teste |
+| Automobilista 2 | 🔜 próximas versões |
+| Assetto Corsa Competizione | 🔜 próximas versões |
+| iRacing | 🔜 próximas versões |
 
 ## Instalar
 
-Baixe o `RaceSpotter-win-Setup.exe` na página de [Releases](https://github.com/Alexsir-Wolf/RaceSpotter/releases) e rode. O RaceSpotter fica no tray (perto do relógio) e conecta sozinho quando o jogo abre.
+1. Baixe o **`RaceSpotter-win-Setup.exe`** em [Releases](https://github.com/Alexsir-Wolf/RaceSpotter/releases). Há também um zip portátil, que dispensa instalação.
+2. Rode o instalador. Ele não pede administrador.
+3. Abra o jogo e entre na pista. O RaceSpotter conecta sozinho, e o ícone fica no tray.
 
-## Compilar
+> O Windows pode mostrar "O Windows protegeu o computador" enquanto o app ainda não tem assinatura digital. Clique em **Mais informações → Executar assim mesmo**.
 
-Requisitos: .NET SDK 10. Para publicar com NativeAOT, também o workload **Desenvolvimento para desktop com C++** do Visual Studio (ou o Build Tools).
+## Configurar
+
+Clique no ícone do tray para abrir as configurações.
+
+<table>
+  <tr>
+    <td><img src="docs/images/spotter.png" alt="Tela Spotter: tempos, comportamento e dimensões do carro"></td>
+    <td><img src="docs/images/voz.png" alt="Tela Voz e idioma: idioma da interface, pacotes de voz e frases de teste"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Spotter:</b> tempos dos avisos, três lado a lado, modo oval e tamanho do carro</td>
+    <td align="center"><b>Voz e idioma:</b> escolha a voz, ouça as frases e troque o idioma da interface</td>
+  </tr>
+</table>
+
+Na tela **Áudio e rádio** ficam o volume, a intensidade do efeito de rádio, a compressão, o chiado de fundo e os bipes de abrir e fechar o rádio.
+
+**No tray:** ligar/desligar o spotter, testar a voz, silenciar por 10 minutos e abrir as configurações.
+
+## Vozes
+
+| Voz | Idioma | Tipo | Licença |
+|---|---|---|---|
+| Faber | Português (Brasil) | TTS neural ([Piper](https://github.com/rhasspy/piper)) | CC0 |
+| Joe | Inglês | TTS neural (Piper) | CC0 |
+
+O app aceita **pacotes de voz** (`.rspack`) gravados por pessoas ou gerados por TTS. Quer emprestar sua voz ao RaceSpotter? Veja o [guia de gravação](docs/voice-packs/gravacao.md). Para gerar uma voz TTS, veja [pacotes de voz](docs/voice-packs/README.md).
+
+## Roadmap
+
+- [x] Spotter de carro ao lado (geometria, três lado a lado, modo oval)
+- [x] Le Mans Ultimate
+- [x] Vozes pt-BR e inglês, efeito de rádio, instalador e atualização automática
+- [ ] **0.1.0:** teste no LMU e primeira release
+- [ ] Automobilista 2, Assetto Corsa Competizione e iRacing
+- [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/specs/backlog.md))
+- [ ] Escolha do dispositivo de áudio e perfis por jogo
+
+## Para desenvolvedores
+
+Feito em **.NET 10** com **NativeAOT** e interface em **Avalonia**. O caminho crítico (telemetria → spotter → áudio) não aloca memória e leva ~1 µs por frame; a saída de áudio é WASAPI própria ([ADR 0001](docs/adr/0001-saida-de-audio.md)).
 
 ```powershell
 dotnet build RaceSpotter.slnx -c Release
@@ -32,25 +91,32 @@ dotnet test --solution RaceSpotter.slnx -c Release
 dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app
 ```
 
-## Estrutura
+Para publicar com NativeAOT localmente, instale também o workload **Desenvolvimento para desktop com C++** do Visual Studio (ou o Build Tools).
 
 | Pasta | Conteúdo |
 |---|---|
 | `src/RaceSpotter.Core` | Motor do spotter (geometria e máquina de estados), sem dependências |
-| `src/RaceSpotter.Telemetry` | Leitura de telemetria de cada jogo |
+| `src/RaceSpotter.Telemetry` | Telemetria de cada jogo ([LMU](docs/telemetry/lmu.md)) |
 | `src/RaceSpotter.Audio` | Pacotes de voz, mixer, efeito de rádio e saída WASAPI |
 | `src/RaceSpotter.Localization` | Catálogo de frases e textos da interface |
-| `src/RaceSpotter.Runtime` | Pipeline em tempo real: threads, filas e ciclo de vida |
-| `src/RaceSpotter.App` | App de tray e telas de configuração (Avalonia) |
+| `src/RaceSpotter.Runtime` | Pipeline em tempo real: threads, filas e configurações |
+| `src/RaceSpotter.App` | App de tray e telas de configuração |
 | `catalog/` | Frases do spotter em cada idioma |
 | `packs/` | Pacotes de voz oficiais |
-| `tools/` | `packtool` (pacotes de voz), `rsrecorder` (gravação de telemetria) e `audioprobe` (latência de áudio) |
+| `assets/icons/` | Logo e ícones (SVG mestre, PNG e ICO) |
+| `tools/` | `packtool` (pacotes de voz), `rsrecorder` (grava e reproduz telemetria) e `audioprobe` (latência de áudio) |
 | `tests/` | Testes (xUnit v3) e benchmarks (BenchmarkDotNet) |
+
+A especificação, o plano e as tarefas ficam em [`docs/specs/001-spotter-app`](docs/specs/001-spotter-app).
 
 ## Contribuir
 
-Correções, novos jogos, novas vozes e traduções são bem-vindos. Para gravar uma voz, veja o [guia de gravação](docs/voice-packs/gravacao.md). Para gerar uma voz TTS, veja [pacotes de voz](docs/voice-packs/README.md). Ao relatar um problema de aviso errado, anexe uma gravação feita com o `rsrecorder`.
+Correções, novos jogos, vozes e traduções são bem-vindos.
+
+- **Aviso errado no jogo?** Grave a sessão com o `rsrecorder` (`rsrecorder record sessao.rsrec`) e anexe o arquivo na issue: dá para reproduzir exatamente o que aconteceu.
+- **Novo jogo?** Os adaptadores usam só a documentação e os SDKs oficiais de cada jogo.
+- **Nova voz ou idioma?** Comece pelo [catálogo de frases](catalog/spotter.json) e pelo [guia de gravação](docs/voice-packs/gravacao.md).
 
 ## Licença
 
-[MIT](LICENSE) © 2026 Alexsir-Wolf. Componentes de terceiros e suas licenças estão em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). As vozes oficiais são CC0.
+[MIT](LICENSE) © 2026 Alexsir-Wolf. As vozes oficiais são CC0. Componentes de terceiros e suas licenças estão em [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
