@@ -22,6 +22,7 @@ try
         ["build", var wavDir, var output, .. var rest] => Build(wavDir, output, rest),
         ["validate", var pack] => Validate(pack),
         ["ouvir", var pack, .. var rest] => Listen(pack, rest),
+        ["efeito", var input, var output, .. var rest] => RenderRadio(input, output, rest),
         _ => Usage(),
     };
 }
@@ -50,8 +51,36 @@ static int Usage()
 
           packtool ouvir    <pacote.rspack> [prefixo-da-chave] [--sem-radio]
               Toca as frases do pacote na saída de áudio padrão, com o efeito de rádio do app.
+
+          packtool efeito   <entrada.wav> <saida.wav> [--intensidade 0.6] [--compressao 0.5] [--ruido 0.15]
+              Grava o WAV com o mesmo efeito de rádio do app (para comparar vozes e ajustes).
         """);
     return 1;
+}
+
+static int RenderRadio(string input, string output, string[] options)
+{
+    const int Rate = 48_000;
+    var (samples, rate) = WavFile.ReadMono(input);
+    var clip = new RaceSpotter.Audio.AudioClip("efeito", AudioProcessing.Resample(samples, rate, Rate), Rate);
+
+    // Passa pelo mixer do app (o mesmo caminho da corrida), só que renderizando num buffer em vez do dispositivo.
+    var mixer = new RaceSpotter.Audio.VoiceMixer
+    {
+        Radio = new RaceSpotter.Audio.RadioSettings
+        {
+            Intensity = (float)Option(options, "--intensidade", 0.6),
+            Compression = (float)Option(options, "--compressao", 0.5),
+            Noise = (float)Option(options, "--ruido", 0.15),
+        },
+    };
+    mixer.Prepare(Rate, 1);
+    mixer.TryPlay(clip, RaceSpotter.Audio.VoicePriority.Spotter, applyRadio: true);
+
+    var rendered = new float[clip.Samples.Length];
+    mixer.Render(rendered);
+    WavFile.WriteMono16(output, rendered, Rate);
+    return 0;
 }
 
 static int Listen(string packPath, string[] options)

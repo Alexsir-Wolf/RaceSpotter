@@ -5,6 +5,32 @@ namespace RaceSpotter.PackTool;
 /// <summary>Leitura e escrita de WAV (PCM 16/24/32 bits ou float32, qualquer número de canais → mono).</summary>
 internal static class WavFile
 {
+    /// <summary>Grava WAV PCM 16 bits mono.</summary>
+    public static void WriteMono16(string path, ReadOnlySpan<float> samples, int sampleRate)
+    {
+        var data = new byte[44 + (samples.Length * 2)];
+        var span = data.AsSpan();
+        "RIFF"u8.CopyTo(span);
+        BinaryPrimitives.WriteInt32LittleEndian(span[4..], data.Length - 8);
+        "WAVEfmt "u8.CopyTo(span[8..]);
+        BinaryPrimitives.WriteInt32LittleEndian(span[16..], 16);
+        BinaryPrimitives.WriteInt16LittleEndian(span[20..], 1);
+        BinaryPrimitives.WriteInt16LittleEndian(span[22..], 1);
+        BinaryPrimitives.WriteInt32LittleEndian(span[24..], sampleRate);
+        BinaryPrimitives.WriteInt32LittleEndian(span[28..], sampleRate * 2);
+        BinaryPrimitives.WriteInt16LittleEndian(span[32..], 2);
+        BinaryPrimitives.WriteInt16LittleEndian(span[34..], 16);
+        "data"u8.CopyTo(span[36..]);
+        BinaryPrimitives.WriteInt32LittleEndian(span[40..], samples.Length * 2);
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var value = (short)Math.Round(Math.Clamp(samples[i], -1f, 1f) * short.MaxValue);
+            BinaryPrimitives.WriteInt16LittleEndian(span[(44 + (i * 2))..], value);
+        }
+
+        File.WriteAllBytes(path, data);
+    }
+
     public static (float[] Samples, int SampleRate) ReadMono(string path)
     {
         var data = File.ReadAllBytes(path);
