@@ -41,6 +41,10 @@ jobs:
       - name: Publicar app (NativeAOT)
         run: dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app
 
+      # Garante que o interop WASAPI (COM gerado em compilação) compila em NativeAOT sem avisos.
+      - name: Publicar audioprobe (NativeAOT)
+        run: dotnet publish tools/RaceSpotter.AudioProbe/RaceSpotter.AudioProbe.csproj -c Release -r win-x64 -o artifacts/publish/audioprobe
+
       - name: Medir tamanho e inicialização
         shell: pwsh
         run: |

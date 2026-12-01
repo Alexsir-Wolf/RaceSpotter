@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Render direto no buffer do WASAPI e interop COM gerado em compilação (compatível com AOT). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\RaceSpotter.Core\RaceSpotter.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RaceSpotter.Audio.Tests" />
+    <InternalsVisibleTo Include="RaceSpotter.Benchmarks" />
   </ItemGroup>
 
 </Project>
