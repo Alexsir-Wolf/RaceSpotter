@@ -37,12 +37,12 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [ ] T027: Benchmark de leitura por jogo (0 B alocados). LMU: `Map` com 60 carros ≈ 0,56 µs e 0 B
 
 ## F3: Áudio (RF-11..13, RNF-01/07)
-- [ ] T030: **Spike S-01**: saída WASAPI em AOT, NAudio vs `[GeneratedComInterface]`; decidir e registrar em `docs/adr/0001-audio-output.md`
-- [ ] T031: Ring SPSC `SpotterEvent` e thread de áudio com MMCSS
-- [ ] T032: Mixer com canal de voz único e interrupção por prioridade (≤ 10 ms)
+- [x] T030: **Spike S-01**: decidido WASAPI próprio com `[GeneratedComInterface]`, porque o NAudio usa interop COM clássico, incompatível com NativeAOT. Ver `docs/adr/0001-saida-de-audio.md`. Tenta `IAudioClient3` para período mínimo, com volta automática para o modo clássico
+- [x] T031: Fila SPSC sem trava (telemetria → áudio) e thread de render com MMCSS "Pro Audio"
+- [x] T032: Mixer com canal de voz único e interrupção por prioridade, com fade de 3 ms. Medido nesta máquina: render da fala nova p99 ≈ 9,5 ms
 - [ ] T033: Carga de `.rspack`: manifesto (STJ source-gen), Opus → PCM com Concentus em segundo plano e tabela de fallback resolvida no load
-- [ ] T034 [P]: DSP de rádio (`RadioFx`: biquad, compressor, soft clip, ruído) e bips de início/fim
-- [ ] T035: Medição fim a fim do evento até o buffer WASAPI (p99 ≤ 30 ms)
+- [ ] T034 [P]: DSP de rádio (biquad de 300 a 3400 Hz, compressor, soft clip, chiado) ✅; **falta:** bips de início/fim
+- [x] T035: Medição com `audioprobe`: do pedido até soar, p99 ≈ 24,5 ms (meta ≤ 30 ms). O motor de áudio do Windows ficou em 10 ms porque o driver não oferece período menor em modo compartilhado
 
 ## F4: Voz e idiomas (RF-10, RF-14, RF-15)
 - [ ] T040: `catalog/spotter.json` com as chaves do spotter em pt-BR (com variações) e en
