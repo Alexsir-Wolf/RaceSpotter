@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 namespace RaceSpotter.App;
 
 internal static class Program

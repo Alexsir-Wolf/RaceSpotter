@@ -53,10 +53,11 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T045: Guia de gravação humana em `docs/voice-packs/gravacao.md`
 
 ## F5: UI (RF-16, RF-21, RF-22)
-- [ ] T050: Tray com status, ligar/desligar spotter, testar voz e sair
-- [ ] T051: Janela de configurações: jogo/perfil, pacote de voz, idioma, dispositivo, volume, tempos e rádio
-- [ ] T052: Persistência das configurações (JSON source-gen) por perfil de jogo
-- [ ] T053: Textos da UI em pt-BR e en com troca em tempo real
+- [x] T050: Tray com status, ligar/desligar spotter, testar voz, silenciar por 10 minutos, abrir configurações e sair
+- [x] T051: Janela de configurações (Painel com radar ao vivo, Jogos, Spotter, Voz e idioma, Áudio e rádio) fiel ao design aprovado, montada em código sem XAML. **Pendentes:** escolha do dispositivo de saída (usa o padrão do Windows) e perfis por jogo
+- [ ] T052: Persistência em JSON source-gen (`%APPDATA%\RaceSpotter\settings.json`, gravação atômica com atraso de 600 ms) ✅; **falta:** perfis por jogo (hoje as configurações são globais)
+- [x] T053: Textos da UI em pt-BR e en com troca em tempo real, com teste de paridade de chaves
+- [x] T054: Pipeline em tempo real (`SpotterService`, plano §3): detecção do jogo a 1 Hz, thread de telemetria, motor, frase pré-resolvida por aviso (zero alocação), mixer e saída de áudio, pacotes carregados em segundo plano, histórico para a UI. **Pendente:** validação no jogo
 
 ## F6: Validação e release
 - [ ] T060: Rodar os benchmarks e registrar os resultados de RNF-01..08 em máquina de referência
