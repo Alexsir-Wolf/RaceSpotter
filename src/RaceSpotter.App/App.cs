@@ -24,6 +24,8 @@ internal sealed class App : Application
     private NativeMenuItem? _statusItem;
     private NativeMenuItem? _toggleItem;
     private NativeMenuItem? _pauseItem;
+    private NativeMenuItem? _updateItem;
+    private readonly UpdateChecker _updates = new();
 
     public override void Initialize()
     {
@@ -68,10 +70,32 @@ internal sealed class App : Application
                 ShowSettings(index >= 0 && index + 1 < desktop.Args.Length && int.TryParse(desktop.Args[index + 1], out var section) ? section : 0);
             }
 
+            _updates.UpdateReady += () => Dispatcher.UIThread.Post(ShowUpdateItem);
+            _updates.CheckInBackground();
+
             StartupProbe.ReportWhenIdle(desktop);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Atualização baixada: aparece no topo do menu do tray; nunca reinicia sozinho no meio de uma corrida.</summary>
+    private void ShowUpdateItem()
+    {
+        if (_updateItem is not null || _tray?.Menu is not { } menu)
+        {
+            return;
+        }
+
+        _updateItem = new NativeMenuItem { Header = Format("tray.update", _updates.ReadyVersion) };
+        _updateItem.Click += (_, _) =>
+        {
+            _settings?.Flush();
+            _service?.Dispose();
+            _updates.ApplyAndRestart();
+        };
+        menu.Items.Insert(0, _updateItem);
+        menu.Items.Insert(1, new NativeMenuItemSeparator());
     }
 
     private TrayIcon CreateTrayIcon()
@@ -141,6 +165,11 @@ internal sealed class App : Application
         foreach (var (item, key) in _fixedItems)
         {
             item.Header = Get(key);
+        }
+
+        if (_updateItem is not null)
+        {
+            _updateItem.Header = Format("tray.update", _updates.ReadyVersion);
         }
 
         tray.ToolTipText = $"RaceSpotter · {line}";

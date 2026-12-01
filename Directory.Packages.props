@@ -10,6 +10,10 @@
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Instalação">
+    <PackageVersion Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
   <ItemGroup Label="Áudio">
     <PackageVersion Include="Concentus" Version="2.2.3" />
   </ItemGroup>
