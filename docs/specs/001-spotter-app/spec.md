@@ -90,7 +90,7 @@ Criar um app desktop Windows de **spotter por voz**: avisa carros ao lado, três
 
 ## 6. Decisões em aberto (para o plano)
 
-1. ~~Repositório~~ **Decidido:** `Alexsir-Wolf/RaceSpotter` (privado).
+1. ~~Repositório~~ **Decidido:** `Alexsir-Wolf/RaceSpotter`, público, licença MIT.
 2. ~~Interface~~ **Decidido:** Avalonia com NativeAOT (.NET 10 LTS). O núcleo roda independente da UI, e o app fica no tray durante a corrida com a janela descarregada.
 3. ~~Provedor de TTS~~ **Decidido:** Piper (offline, grátis, com vozes pt-BR) como primeiro provedor. A interface fica plugável para Azure e ElevenLabs depois.
 4. ~~Formato dos clipes~~ **Decidido:** Opus no pacote, decodificado para PCM na memória ao carregar.
