@@ -1,0 +1,80 @@
+{
+  // Catálogo de frases do spotter. Cada chave tem variações por idioma (BCP-47).
+  // Uma voz TTS gera um áudio por variação; um locutor grava as mesmas frases (packtool script).
+  // Frases curtas: o spotter precisa ser entendido em menos de um segundo.
+  "format": 1,
+  "phrases": {
+    "spotter.car_left": {
+      "pt-BR": ["Carro à esquerda.", "Esquerda.", "Tem carro à esquerda."],
+      "en": ["Car left.", "Left side.", "Car on your left."]
+    },
+    "spotter.car_right": {
+      "pt-BR": ["Carro à direita.", "Direita.", "Tem carro à direita."],
+      "en": ["Car right.", "Right side.", "Car on your right."]
+    },
+    "spotter.three_wide_middle": {
+      "pt-BR": ["Três lado a lado, você no meio.", "Você no meio, três lado a lado."],
+      "en": ["Three wide, you're in the middle.", "You're in the middle, three wide."]
+    },
+    "spotter.three_wide_you_on_left": {
+      "pt-BR": ["Três lado a lado, dois à sua direita.", "Dois carros à direita."],
+      "en": ["Three wide, two on your right.", "Two cars right."]
+    },
+    "spotter.three_wide_you_on_right": {
+      "pt-BR": ["Três lado a lado, dois à sua esquerda.", "Dois carros à esquerda."],
+      "en": ["Three wide, two on your left.", "Two cars left."]
+    },
+    "spotter.still_there": {
+      "pt-BR": ["Ainda aí.", "Continua aí.", "Segue aí."],
+      "en": ["Still there.", "Still with you.", "Holding there."]
+    },
+    "spotter.clear_left": {
+      "pt-BR": ["Livre à esquerda.", "Esquerda livre."],
+      "en": ["Clear left.", "Left's clear."]
+    },
+    "spotter.clear_right": {
+      "pt-BR": ["Livre à direita.", "Direita livre."],
+      "en": ["Clear right.", "Right's clear."]
+    },
+    "spotter.clear_all_round": {
+      "pt-BR": ["Livre dos dois lados.", "Tudo livre."],
+      "en": ["Clear all round.", "All clear."]
+    },
+    "spotter.car_inside": {
+      "pt-BR": ["Carro por dentro.", "Por dentro."],
+      "en": ["Car inside.", "Inside."]
+    },
+    "spotter.car_outside": {
+      "pt-BR": ["Carro por fora.", "Por fora."],
+      "en": ["Car outside.", "Outside."]
+    },
+    "spotter.clear_inside": {
+      "pt-BR": ["Livre por dentro.", "Dentro livre."],
+      "en": ["Clear inside.", "Inside's clear."]
+    },
+    "spotter.clear_outside": {
+      "pt-BR": ["Livre por fora.", "Fora livre."],
+      "en": ["Clear outside.", "Outside's clear."]
+    },
+    "spotter.three_wide_you_on_inside": {
+      "pt-BR": ["Três lado a lado, você por dentro."],
+      "en": ["Three wide, you're on the inside."]
+    },
+    "spotter.three_wide_you_on_outside": {
+      "pt-BR": ["Três lado a lado, você por fora."],
+      "en": ["Three wide, you're on the outside."]
+    },
+    "spotter.enabled": {
+      "pt-BR": ["Spotter ligado.", "Estou contigo."],
+      "en": ["Spotter on.", "I'm with you."]
+    },
+    "spotter.disabled": {
+      "pt-BR": ["Spotter desligado."],
+      "en": ["Spotter off."]
+    },
+    "radio.check": {
+      "pt-BR": ["Teste de rádio. Na escuta?", "Rádio ok, pode acelerar."],
+      "en": ["Radio check. Do you copy?", "Radio's good, let's go."]
+    }
+  }
+}
