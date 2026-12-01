@@ -85,12 +85,12 @@ O app aceita **pacotes de voz** (`.rspack`) gravados por pessoas ou gerados por 
 - [x] Vozes pt-BR e inglês, efeito de rádio, instalador e atualização automática
 - [x] **0.1.0:** teste no LMU e primeira release
 - [ ] Automobilista 2, Assetto Corsa Competizione e iRacing
-- [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/specs/backlog.md))
+- [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/backlog.md))
 - [ ] Escolha do dispositivo de áudio e perfis por jogo
 
 ## Para desenvolvedores
 
-Feito em **.NET 10** com **NativeAOT** e interface em **Avalonia**. O caminho crítico (telemetria → spotter → áudio) não aloca memória e leva ~1 µs por frame; a saída de áudio é WASAPI própria ([ADR 0001](docs/adr/0001-saida-de-audio.md)).
+Feito em **.NET 10** com **NativeAOT** e interface em **Avalonia**. O caminho crítico (telemetria → spotter → áudio) não aloca memória e leva ~1 µs por frame; a saída de áudio é WASAPI própria ([ADR-004](docs/architecture/adrs/ADR-004-saida-de-audio-wasapi.md)).
 
 ```powershell
 dotnet build RaceSpotter.slnx -c Release
@@ -114,7 +114,15 @@ Para publicar com NativeAOT localmente, instale também o workload **Desenvolvim
 | `tools/` | `packtool` (pacotes de voz), `rsrecorder` (grava e reproduz telemetria) e `audioprobe` (latência de áudio) |
 | `tests/` | Testes (xUnit v3) e benchmarks (BenchmarkDotNet) |
 
-A especificação, o plano e as tarefas ficam em [`docs/specs/001-spotter-app`](docs/specs/001-spotter-app).
+A documentação segue o pipeline SDD (arquitetura → PRD → SPEC-UI → plano → review):
+
+| Documento | Conteúdo |
+|---|---|
+| [`docs/architecture/proposta-arquitetural.md`](docs/architecture/proposta-arquitetural.md) | Arquitetura, decisões (ADR-001 a ADR-008) e diagramas C4 |
+| [`docs/prds/PRD-001-spotter-por-voz.md`](docs/prds/PRD-001-spotter-por-voz.md) | Regras (RN) e critérios de aceite (CA) do spotter |
+| [`docs/prototype/SPEC-UI-001-spotter-por-voz.md`](docs/prototype/SPEC-UI-001-spotter-por-voz.md) | Telas e estados da interface |
+| [`docs/plans/PLAN-001-spotter-por-voz.md`](docs/plans/PLAN-001-spotter-por-voz.md) | Tarefas, status e o que falta |
+| [`docs/backlog.md`](docs/backlog.md) | Ideias que ainda vão virar PRD |
 
 ## Contribuir
 
