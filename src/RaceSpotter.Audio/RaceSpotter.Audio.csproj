@@ -10,6 +10,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Decodificador Opus em C# puro (sem DLL nativa). -->
+    <PackageReference Include="Concentus" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="RaceSpotter.Audio.Tests" />
     <InternalsVisibleTo Include="RaceSpotter.Benchmarks" />
   </ItemGroup>
