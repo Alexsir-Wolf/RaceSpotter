@@ -34,9 +34,8 @@ jobs:
       - name: Build
         run: dotnet build RaceSpotter.slnx -c Release --no-restore
 
-      # Código 8 = nenhum teste executado (RaceSpotter.Telemetry.Tests ainda vazio). Remover na F2.
       - name: Testes
-        run: dotnet test --solution RaceSpotter.slnx -c Release --no-build --ignore-exit-code 8
+        run: dotnet test --solution RaceSpotter.slnx -c Release --no-build
 
       # Qualquer aviso de trimming/AOT vira erro (TreatWarningsAsErrors).
       - name: Publicar app (NativeAOT)

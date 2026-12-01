@@ -27,14 +27,14 @@ Legenda: `[P]` = pode rodar em paralelo com as outras tarefas `[P]` da mesma fas
 - [x] T018: Benchmark de `engine.Update`: com 64 carros, ~0,53–0,61 µs e 0 B por frame (meta < 5 µs). O teste `Update_nao_aloca_memoria` garante 0 B na CI
 
 ## F2: Telemetria (RF-20, RF-05..07)
-- [ ] T020: `ITelemetrySource`, leitor de MMF por ponteiro com cópia versionada e detecção de jogo por processo (1 Hz)
-- [ ] T021: Recorder (`.rsrec`) e player de replay para os testes
-- [ ] T022: Adaptador **AMS2**: struct, `mSequenceNumber`, posição, yaw e velocidade do jogador, oponentes, pit e replay; documentar em `docs/telemetry/ams2.md`
-- [ ] T023 [P]: Adaptador **ACC**: 3 MMFs, `packetId`, ids dos carros e pit do jogador e dos rivais
-- [ ] T024 [P]: Adaptador **LMU**: `LMU_Data` com lock e dimensões do carro, se disponíveis
-- [ ] T025 [P]: Adaptador **iRacing**: irsdk (header, varBuf triplo, evento) e `CarLeftRight`
-- [ ] T026: Validação de layout/versão no `TryConnect`, com aviso em vez de ler lixo
-- [ ] T027: Benchmark de `adapter.Read` por jogo (0 B alocados)
+- [x] T020: `ITelemetrySource` (conectar, esperar dado novo, ler sem alocar), `GameDetector` por nome de processo e `TelemetrySources`
+- [x] T021: Formato `.rsrec` (gravação/leitura de frames normalizados) e ferramenta `rsrecorder` (`record` com avisos ao vivo e `replay` pelo motor)
+- [ ] T022: Adaptador **AMS2**: struct, `mSequenceNumber`, posição, yaw e velocidade do jogador, oponentes, pit e replay; documentar em `docs/telemetry/ams2.md`. **Bloqueado:** falta a fonte oficial do layout (jogo não instalado)
+- [ ] T023 [P]: Adaptador **ACC**: 3 MMFs, `packetId`, ids dos carros e pit do jogador e dos rivais. **Bloqueado:** falta a fonte oficial do layout
+- [x] T024 [P]: Adaptador **LMU**: `LMU_Data` com trava e eventos do SDK, pit pelo id, status de sessão. O LMU não publica as dimensões do carro. Ver `docs/telemetry/lmu.md`. **Pendente:** validação no jogo com `rsrecorder`
+- [ ] T025 [P]: Adaptador **iRacing**: irsdk (header, varBuf triplo, evento) e `CarLeftRight`. **Bloqueado:** falta a fonte oficial do layout
+- [ ] T026: Validação de layout/versão no `TryConnect`, com aviso em vez de ler lixo. LMU: o mapeamento menor que o layout falha no `TryConnect`, e posições não finitas viram amostra inválida
+- [ ] T027: Benchmark de leitura por jogo (0 B alocados). LMU: `Map` com 60 carros ≈ 0,56 µs e 0 B
 
 ## F3: Áudio (RF-11..13, RNF-01/07)
 - [ ] T030: **Spike S-01**: saída WASAPI em AOT, NAudio vs `[GeneratedComInterface]`; decidir e registrar em `docs/adr/0001-audio-output.md`
