@@ -28,6 +28,7 @@ internal sealed class DashboardPage
     private readonly TextBlock _rate = new() { FontFamily = Palette.Mono, FontSize = 20, Foreground = Palette.Text };
     private readonly StackPanel _history = new() { Spacing = 2 };
     private readonly TextBlock _audioError = Label("", 13, Palette.Danger);
+    private int _renderedCallCount = -1;
 
     public DashboardPage(SpotterService service, SettingsController settings)
     {
@@ -57,6 +58,14 @@ internal sealed class DashboardPage
         _audioError.Text = status.AudioError is { } error ? Format("dashboard.audioError", error) : "";
         _audioError.IsVisible = status.AudioError is not null;
 
+        // O histórico só muda quando há aviso novo: remontar a lista a 4 Hz custava CPU à toa.
+        var callCount = _service.CallCount;
+        if (callCount == _renderedCallCount && _history.Children.Count > 0)
+        {
+            return;
+        }
+
+        _renderedCallCount = callCount;
         var history = _service.History();
         _lastCall.Text = history.Count > 0 ? Describe(history[0].Call) : "—";
         _history.Children.Clear();

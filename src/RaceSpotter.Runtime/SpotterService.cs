@@ -159,6 +159,9 @@ public sealed class SpotterService : IDisposable
         }
     }
 
+    /// <summary>Total de avisos desde o início: a UI só remonta o histórico quando ele muda.</summary>
+    public int CallCount => Volatile.Read(ref _historyCount);
+
     /// <summary>Últimos avisos falados, do mais recente para o mais antigo.</summary>
     public IReadOnlyList<SpokenCall> History()
     {
@@ -232,39 +235,46 @@ public sealed class SpotterService : IDisposable
     private void TelemetryLoop()
     {
         var frame = new TelemetryFrame();
+        var sources = TelemetrySources.Supported.ToDictionary(g => g, TelemetrySources.Create);
         ITelemetrySource? source = null;
         var clock = Stopwatch.StartNew();
-        var nextDetection = TimeSpan.Zero;
+        var nextConnectAttempt = TimeSpan.Zero;
+        var nextLivenessCheck = TimeSpan.Zero;
+        var lastData = TimeSpan.Zero;
         var secondStart = TimeSpan.Zero;
         var framesThisSecond = 0;
 
         while (_running)
         {
-            // Detecção do jogo uma vez por segundo, fora do caminho crítico.
-            if (clock.Elapsed >= nextDetection)
+            if (source is null)
             {
-                nextDetection = clock.Elapsed + TimeSpan.FromSeconds(1);
-                var game = _detector.Detect();
-                if (game != _game || (source is not null && !IsEnabled(game)))
+                // Conectar = tentar abrir a memória do jogo: custa microssegundos e já diz se ele está aberto,
+                // sem enumerar os processos do sistema (que pesava no consumo ocioso).
+                Volatile.Write(ref _fps, 0);
+                if (clock.Elapsed >= nextConnectAttempt)
                 {
-                    source?.Dispose();
-                    source = IsEnabled(game) ? TelemetrySources.Create(game) : null;
-                    _game = game;
-                    _connected = false;
-                    _engine.Reset();
+                    nextConnectAttempt = clock.Elapsed + TimeSpan.FromSeconds(1);
+                    source = TryConnectAny(sources);
+                    if (source is not null)
+                    {
+                        _game = source.Game;
+                        _connected = true;
+                        lastData = clock.Elapsed;
+                        _engine.Reset();
+                        GCSettings.LatencyMode = GCLatencyMode.SustainedLowLatency;
+                    }
                 }
 
-                if (source is not null && !source.IsConnected)
+                if (source is null)
                 {
-                    _connected = source.TryConnect();
-                    GCSettings.LatencyMode = _connected ? GCLatencyMode.SustainedLowLatency : GCLatencyMode.Interactive;
+                    Thread.Sleep(200);
+                    continue;
                 }
             }
 
-            if (source is null || !source.IsConnected)
+            if (!IsEnabled(source.Game))
             {
-                Volatile.Write(ref _fps, 0);
-                Thread.Sleep(200);
+                source = Disconnect(source);
                 continue;
             }
 
@@ -272,18 +282,28 @@ public sealed class SpotterService : IDisposable
             var result = source.Read(frame);
             if (result is ReadResult.NotConnected or ReadResult.LayoutMismatch)
             {
-                source.Disconnect();
-                _connected = false;
+                source = Disconnect(source);
                 continue;
             }
 
             if (result == ReadResult.NewData)
             {
+                lastData = clock.Elapsed;
                 framesThisSecond++;
                 var call = _engine.Update(frame);
                 if (call != SpotterCall.None)
                 {
                     Speak(call);
+                }
+            }
+            else if (clock.Elapsed - lastData > TimeSpan.FromSeconds(5) && clock.Elapsed >= nextLivenessCheck)
+            {
+                // Sem dados há 5 s: menu/pausa ou jogo fechado? Só aqui vale enumerar processos.
+                nextLivenessCheck = clock.Elapsed + TimeSpan.FromSeconds(5);
+                if (_detector.Detect() != source.Game)
+                {
+                    source = Disconnect(source);
+                    continue;
                 }
             }
 
@@ -295,7 +315,33 @@ public sealed class SpotterService : IDisposable
             }
         }
 
-        source?.Dispose();
+        foreach (var item in sources.Values)
+        {
+            item?.Dispose();
+        }
+    }
+
+    private ITelemetrySource? TryConnectAny(Dictionary<GameId, ITelemetrySource?> sources)
+    {
+        foreach (var (game, candidate) in sources)
+        {
+            if (candidate is not null && IsEnabled(game) && candidate.TryConnect())
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private ITelemetrySource? Disconnect(ITelemetrySource source)
+    {
+        source.Disconnect();
+        _connected = false;
+        _game = GameId.None;
+        _engine.Reset();
+        GCSettings.LatencyMode = GCLatencyMode.Interactive;
+        return null;
     }
 
     private void Speak(SpotterCall call)
