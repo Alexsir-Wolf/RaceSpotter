@@ -1,7 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Leitura direta da memória compartilhada dos jogos, sem cópias intermediárias. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\RaceSpotter.Core\RaceSpotter.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RaceSpotter.Telemetry.Tests" />
+    <InternalsVisibleTo Include="RaceSpotter.Benchmarks" />
   </ItemGroup>
 
 </Project>

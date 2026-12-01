@@ -1,0 +1,44 @@
+# Le Mans Ultimate
+
+## Fonte e licença do layout
+
+- **Fonte:** headers do SDK de plugins da Studio 397 que acompanham o jogo, em `Le Mans Ultimate/Support/SharedMemoryInterface/` (`SharedMemoryInterface.hpp`, `InternalsPlugin.hpp`).
+- **Licença dos headers:** "© Studio 397 BV and Motorsport Games Inc. Pode ser usado somente para desenvolver plugins ou extensões para produtos da Studio 397. Redistribuição ou modificação não permitidas."
+- **Como o RaceSpotter usa:**
+  - não copia nem redistribui os headers;
+  - reimplementa em C# apenas o layout binário (`src/RaceSpotter.Telemetry/Games/Lmu/LmuLayout.cs`), para ler a memória que o jogo publica para extensões;
+  - só lê, e nunca escreve nos dados do jogo. A única escrita é na trava compartilhada, que faz parte do protocolo de leitura.
+
+## Interface
+
+| Recurso | Nome | Uso |
+|---|---|---|
+| Memória | `LMU_Data` | `SharedMemoryLayout`: genérico, caminhos, scoring e telemetria (324.824 bytes) |
+| Trava | `LMU_SharedMemoryLockData` + evento `LMU_SharedMemoryLockEvent` | Spin em `busy`; ao liberar, sinaliza o evento se houver quem espera |
+| Frame novo | eventos `LMU_Data_HoldEvent`, depois `LMU_Data_DataEvent` | Espera na ordem do SDK, sem polling |
+
+- Não precisa de plugin nem de configuração no jogo.
+- O processo do jogo é `Le Mans Ultimate.exe`.
+
+## Campos usados
+
+| Spotter | Origem | Conversão |
+|---|---|---|
+| Id | `TelemInfoV01.mID` | slot do jogo |
+| X, Z | `mPos.x`, `mPos.z` | O mundo é de mão esquerda com +Y para cima, igual à convenção do RaceSpotter |
+| Rumo | `mOri` | O +Z local aponta para trás, então a frente no mundo é `(−mOri[0].z, −mOri[2].z)` e o rumo é `atan2(fx, fz)` |
+| Velocidade | `mLocalVel` | módulo do vetor (m/s) |
+| Carro no pit | `VehicleScoringInfoV01.mInPits` | casado pelo `mID`, não pela posição no array |
+| Jogador | `telemetry.playerVehicleIdx` / `playerHasVehicle` | — |
+| Fora de sessão | `ScoringInfoV01.mInRealtime == 0` ou sem carro do jogador | `NotInSession` |
+| Formação | `mGamePhase == 3` | `Formation` |
+| Replay | `mControl == 3` no carro do jogador | `Replay` |
+
+- **Dimensões do carro:** o LMU não publica. Usa o padrão das opções (4,5 × 1,8 m).
+- **Dado novo:** detectado pela mudança de `mElapsedTime`.
+
+## Verificação
+
+- **Layout:** os testes conferem tamanhos e offsets contra o cálculo feito à mão a partir dos headers (`LmuLayoutTests`). Os dois batem em todas as structs.
+- **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
+- **No jogo:** pendente de teste com o LMU aberto: `rsrecorder record lmu.rsrec lmu` mostra os avisos ao vivo.
