@@ -213,6 +213,7 @@ Os novos bloqueios são três:
 ### ADR-003
 
 - **Implementação:** a validação fica no adaptador; o contrato ganhou `IsLayoutIncompatible`; o acesso continua só leitura.
+- **Evidência:** `src/RaceSpotter.Telemetry/ITelemetrySource.cs:32-36` (contrato), `src/RaceSpotter.Telemetry/Games/Lmu/LmuTelemetrySource.cs:77,82` (só leitura), `src/RaceSpotter.Telemetry/Games/Lmu/LmuTelemetrySource.cs:216-224` (validação no adaptador).
 - **Conformidade:** ✅. As consequências descritas no ADR batem com o código.
 
 ---
