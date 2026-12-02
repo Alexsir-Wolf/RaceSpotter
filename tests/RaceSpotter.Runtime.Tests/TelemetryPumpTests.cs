@@ -8,7 +8,7 @@ namespace RaceSpotter.Runtime.Tests;
 /// <summary>Conexão, leitura e aviso de layout incompatível no loop de telemetria (RN-20, RN-21, RN-23).</summary>
 public sealed class TelemetryPumpTests : IDisposable
 {
-    private readonly FakeSource _source = new();
+    private readonly FakeTelemetrySource _source = new();
     private readonly List<SpotterCall> _calls = [];
     private readonly TelemetryPump _pump;
     private bool _enabled = true;
@@ -130,6 +130,39 @@ public sealed class TelemetryPumpTests : IDisposable
         _pump.Step(At(2));
 
         Assert.Equal(GameId.None, _pump.IncompatibleGame);
+    }
+
+    [Fact]
+    public void CA_20_jogo_no_menu_fica_aguardando_sessao_ate_entrar_na_pista()
+    {
+        _source.IsAwaitingSession = true;
+
+        _pump.Step(At(0));
+
+        Assert.True(_pump.Connected);
+        Assert.True(_pump.AwaitingSession);
+
+        // Entrou na pista: a leitura seguinte já traz a sessão.
+        _source.IsAwaitingSession = false;
+        _source.Reads.Enqueue(ReadResult.NewData);
+        _pump.Step(At(0.1));
+
+        Assert.False(_pump.AwaitingSession);
+    }
+
+    [Fact]
+    public void CA_20_aguardando_sessao_apaga_ao_desconectar()
+    {
+        _source.IsAwaitingSession = true;
+        _pump.Step(At(0));
+        Assert.True(_pump.AwaitingSession);
+
+        // A fonte ainda diria "aguardando", mas o jogo fechou.
+        _source.Reads.Enqueue(ReadResult.NotConnected);
+        _pump.Step(At(0.1));
+
+        Assert.False(_pump.Connected);
+        Assert.False(_pump.AwaitingSession);
     }
 
     [Fact]
@@ -279,49 +312,5 @@ public sealed class TelemetryPumpTests : IDisposable
         _pump.Step(At(5.1));
 
         Assert.False(_pump.Connected);
-    }
-
-    private sealed class FakeSource : ITelemetrySource
-    {
-        public Queue<ReadResult> Reads { get; } = new();
-
-        public bool ConnectResult { get; set; } = true;
-
-        public int ConnectAttempts { get; private set; }
-
-        public int Disconnects { get; private set; }
-
-        public int ReadCount { get; private set; }
-
-        public GameId Game => GameId.LeMansUltimate;
-
-        public bool IsConnected { get; private set; }
-
-        public bool IsLayoutIncompatible { get; set; }
-
-        public bool TryConnect()
-        {
-            ConnectAttempts++;
-            IsConnected = ConnectResult;
-            return ConnectResult;
-        }
-
-        public bool WaitForData(TimeSpan timeout) => true;
-
-        public ReadResult Read(TelemetryFrame frame)
-        {
-            ReadCount++;
-            return Reads.Count > 0 ? Reads.Dequeue() : ReadResult.NoNewData;
-        }
-
-        public void Disconnect()
-        {
-            Disconnects++;
-            IsConnected = false;
-        }
-
-        public void Dispose()
-        {
-        }
     }
 }

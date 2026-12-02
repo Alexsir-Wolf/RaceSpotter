@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
@@ -27,6 +28,9 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     private const int PageSize = 4096;
 
+    /// <summary>Sem os eventos do jogo (menu), intervalo entre as tentativas de abri-los.</summary>
+    internal static readonly TimeSpan DefaultEventProbeInterval = TimeSpan.FromSeconds(1);
+
     /// <summary>
     /// Capacidade esperada do <c>LMU_Data</c>: o tamanho do layout arredondado para a página, que é como o
     /// Windows informa o tamanho de um mapeamento.
@@ -47,16 +51,30 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     private LmuLockData* _lock;
     private double _lastElapsed = double.NaN;
     private int _implausibleFrames;
+    private readonly long _eventProbeTicks;
+    private readonly Func<long> _clock;
+    private long _nextEventProbe;
 
     public LmuTelemetrySource()
-        : this(LmuNames.Game)
+        : this(LmuNames.Game, DefaultEventProbeInterval)
     {
     }
 
-    /// <summary>Nomes alternativos dos objetos do jogo, para testes com memória sintética.</summary>
-    internal LmuTelemetrySource(LmuNames names)
+    /// <summary>
+    /// Nomes alternativos dos objetos do jogo, intervalo de procura dos eventos e relógio (em ticks do
+    /// <see cref="Stopwatch"/>), para testes.
+    /// </summary>
+    internal LmuTelemetrySource(LmuNames names, TimeSpan eventProbeInterval, Func<long>? clock = null)
     {
         _names = names;
+        _eventProbeTicks = (long)(eventProbeInterval.TotalSeconds * Stopwatch.Frequency);
+        _clock = clock ?? Stopwatch.GetTimestamp;
+    }
+
+    /// <inheritdoc cref="LmuTelemetrySource(LmuNames, TimeSpan, Func{long})"/>
+    internal LmuTelemetrySource(LmuNames names)
+        : this(names, DefaultEventProbeInterval)
+    {
     }
 
     public GameId Game => GameId.LeMansUltimate;
@@ -64,6 +82,12 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     public bool IsConnected => _memory != null;
 
     public bool IsLayoutIncompatible { get; private set; }
+
+    public bool IsAwaitingSession { get; private set; }
+
+    /// <summary>A leitura segue os eventos de dado novo do jogo, em vez de polling de 10 ms (RN-31).</summary>
+    [MemberNotNullWhen(true, nameof(_holdEvent), nameof(_dataEvent))]
+    internal bool UsesGameEvents => _holdEvent is not null && _dataEvent is not null;
 
     public bool TryConnect()
     {
@@ -89,9 +113,8 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
             _lockMap = MemoryMappedFile.OpenExisting(_names.Lock, MemoryMappedFileRights.ReadWrite);
             _lockView = _lockMap.CreateViewAccessor(0, Unsafe.SizeOf<LmuLockData>(), MemoryMappedFileAccess.ReadWrite);
-            _lockEvent = TryOpenEvent(_names.LockEvent);
-            _holdEvent = TryOpenEvent(_names.HoldEvent);
-            _dataEvent = TryOpenEvent(_names.DataEvent);
+            OpenEvents();
+            _nextEventProbe = _clock() + _eventProbeTicks;
 
             byte* data = null;
             _dataView.SafeMemoryMappedViewHandle.AcquirePointer(ref data);
@@ -116,7 +139,16 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     public bool WaitForData(TimeSpan timeout)
     {
-        if (_holdEvent is null || _dataEvent is null)
+        if (!UsesGameEvents && IsConnected && _clock() >= _nextEventProbe)
+        {
+            // No menu o jogo ainda não criou os eventos: quando aparecerem, passa a usá-los sem reconectar (RN-31).
+            // Exceção registrada ao ADR-002: cada procura sem sucesso aloca ~96 B (o SafeWaitHandle do P/Invoke),
+            // no máximo uma vez por intervalo e só enquanto os eventos não existem. Com eventos, a espera não aloca.
+            _nextEventProbe = _clock() + _eventProbeTicks;
+            OpenEvents();
+        }
+
+        if (!UsesGameEvents)
         {
             Thread.Sleep(timeout < TimeSpan.FromMilliseconds(10) ? timeout : TimeSpan.FromMilliseconds(10));
             return true;
@@ -155,7 +187,10 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             }
 
             _implausibleFrames = 0;
-            if (telemetry.ActiveVehicles == 0)
+
+            // Memória zerada: jogo no menu ou carregando, sem sessão (RN-22).
+            IsAwaitingSession = telemetry.ActiveVehicles == 0;
+            if (IsAwaitingSession)
             {
                 return ReadResult.NoNewData;
             }
@@ -190,6 +225,7 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
         _memory = null;
         _lock = null;
+        IsAwaitingSession = false;
         _dataView?.Dispose();
         _dataMap?.Dispose();
         _lockView?.Dispose();
@@ -249,11 +285,20 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
         }
     }
 
+    /// <summary>Abre os eventos do jogo que ainda não foram abertos.</summary>
+    private void OpenEvents()
+    {
+        _lockEvent ??= TryOpenEvent(_names.LockEvent);
+        _holdEvent ??= TryOpenEvent(_names.HoldEvent);
+        _dataEvent ??= TryOpenEvent(_names.DataEvent);
+    }
+
     private static EventWaitHandle? TryOpenEvent(string name)
     {
         try
         {
-            return EventWaitHandle.OpenExisting(name);
+            // TryOpenExisting não lança exceção quando o evento ainda não existe (caso comum no menu).
+            return EventWaitHandle.TryOpenExisting(name, out var handle) ? handle : null;
         }
         catch (Exception ex) when (ex is WaitHandleCannotBeOpenedException or UnauthorizedAccessException or IOException)
         {
