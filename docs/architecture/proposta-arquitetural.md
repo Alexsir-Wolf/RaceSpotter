@@ -245,7 +245,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Negativas:**
     - até a assinatura, o SmartScreen avisa e o Smart App Control bloqueia, o que está explicado no README;
     - o certificado da SignPath sai em nome da SignPath Foundation;
-    - a versão dos builds da CI (`0.1.<run_number>`) precisa ficar abaixo da versão das releases.
+    - a versão dos builds da CI é uma pré-release da próxima versão (`X.Y.(Z+1)-ci.<run_number>`, calculada por `.github/scripts/ci-version.ps1` a partir da última tag), abaixo da release seguinte pela ordem SemVer (T-27).
 
 ### ADR-008: Motor do spotter próprio, com estado por id do carro e máquina de estados por lado
 
@@ -440,9 +440,6 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 - **Configuração global, sem perfil por jogo (T052):**
   - **Quando vira problema:** quando houver o segundo jogo, com carros de outro tamanho.
   - **Como pagar:** guardar perfis por `GameId` no `settings.json`.
-- **Versão dos builds da CI acima da versão das releases:**
-  - **Quando vira problema:** na 0.1.1, porque quem instalou um build da CI não recebe a atualização.
-  - **Como pagar:** versionar a CI abaixo da próxima release (por exemplo, com sufixo de pré-release).
 
 ---
 

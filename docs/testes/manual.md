@@ -49,6 +49,15 @@ Precisa de um headset ou fone separado do dispositivo padrão do Windows.
 | 21 | Reconectar o headset | Em até ~2 s os avisos voltam a sair nele |
 | 22 | Escolher de novo "Dispositivo padrão do Windows" | Os avisos voltam ao padrão, e o aviso de dispositivo indisponível some |
 
+### Atualização de um build da CI (CA-27)
+
+Feito uma vez, na primeira release depois da T-27 (0.1.1).
+
+| # | Situação | Esperado |
+|---|---|---|
+| 23 | Antes da tag, instalar o `RaceSpotter-win-Setup.exe` de um build da CI (versão `0.1.1-ci.N`, mostrada no resumo do run) | Instala e abre no tray |
+| 24 | Publicar a release 0.1.1 e reabrir o app instalado no item 23 | O tray oferece instalar a 0.1.1 e, ao aceitar, o app reinicia nela |
+
 ### Pontos de atenção (o que mais pode dar errado)
 
 - **"Esquerda" e "direita" trocadas:** indica erro na conversão do rumo (`docs/telemetry/lmu.md`). Mande a gravação `.rsrec`.

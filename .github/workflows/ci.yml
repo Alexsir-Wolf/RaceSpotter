@@ -23,10 +23,23 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # as tags definem a versão do build (T-27)
 
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+
+      # T-27: pré-release da próxima versão (ex.: 0.1.1-ci.21), abaixo dela pela ordem SemVer, para que um build da CI
+      # instalado receba a release seguinte. O script confere os casos fixos antes de calcular.
+      - name: Versão do build
+        id: version
+        shell: pwsh
+        run: |
+          ./.github/scripts/ci-version.ps1 -SelfTest
+          $version = ./.github/scripts/ci-version.ps1 -RunNumber ${{ github.run_number }}
+          "value=$version" >> $env:GITHUB_OUTPUT
+          "Versão do build: **$version**" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Restore
         run: dotnet restore RaceSpotter.slnx
@@ -39,7 +52,7 @@ jobs:
 
       # Qualquer aviso de trimming/AOT vira erro (TreatWarningsAsErrors).
       - name: Publicar app (NativeAOT)
-        run: dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app
+        run: dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app -p:Version=${{ steps.version.outputs.value }}
 
       # Garante que o interop WASAPI (COM gerado em compilação) compila em NativeAOT sem avisos.
       - name: Publicar audioprobe (NativeAOT)
@@ -82,7 +95,7 @@ jobs:
         run: |
           dotnet tool install -g vpk --version 1.2.161
           Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
-          vpk pack --packId RaceSpotter --packVersion "0.1.${{ github.run_number }}" --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
+          vpk pack --packId RaceSpotter --packVersion "${{ steps.version.outputs.value }}" --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
           "## Instalador" >> $env:GITHUB_STEP_SUMMARY
           Get-ChildItem artifacts/releases -File | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" >> $env:GITHUB_STEP_SUMMARY }
 
