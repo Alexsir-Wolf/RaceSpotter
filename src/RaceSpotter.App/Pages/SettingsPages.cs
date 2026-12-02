@@ -67,7 +67,10 @@ internal static class SettingsPages
         void Set(Func<SpotterProfile, SpotterProfile> change) =>
             settings.Update(x => x.WithProfile(game, change(x.ProfileFor(game))));
 
-        var games = new ComboBox { ItemsSource = ProfileGames.Select(GameName).ToList(), MinWidth = 260, SelectedIndex = Math.Max(0, Array.IndexOf(ProfileGames, game)) };
+        var choices = ProfileChoice.For(ProfileGames, TelemetrySources.Supported, service.ActiveProfileGame);
+        var names = choices.Select(c => c.Available ? GameName(c.Game) : Format("spotterPage.profileSoon", GameName(c.Game))).ToList();
+        var games = new ComboBox { ItemsSource = names, MinWidth = 260, SelectedIndex = Math.Max(0, Array.IndexOf(ProfileGames, game)) };
+        var current = choices[Math.Max(0, Array.IndexOf(ProfileGames, game))];
         games.SelectionChanged += (_, _) =>
         {
             var chosen = ProfileGames[Math.Max(0, games.SelectedIndex)];
@@ -79,7 +82,7 @@ internal static class SettingsPages
         var profileRow = new StackPanel { Spacing = 6 };
         profileRow.Children.Add(Hint(Get("spotterPage.profile")));
         profileRow.Children.Add(games);
-        profileRow.Children.Add(Hint(service.ActiveProfileGame == game ? Get("spotterPage.profileActive") : Get("spotterPage.profileHint")));
+        profileRow.Children.Add(Hint(Get(current.Connected ? "spotterPage.profileActive" : current.Available ? "spotterPage.profileHint" : "spotterPage.profileUnavailable")));
 
         var timing = Card(
             Get("spotterPage.timing"),

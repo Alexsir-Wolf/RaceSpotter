@@ -86,6 +86,9 @@ graph TD
     T26 --> T27[T-27 Versão da CI]
     T26 --> T28[T-28 Assinatura]
     T22 --> T29[T-29 Desempenho e memória]
+    T19 --> T30[T-30 Polimento das reviews]
+    T25 --> T30
+    T27 --> T30
 ```
 
 ## 5. Fases
@@ -895,6 +898,34 @@ O que fazer:
 
 **Testes a escrever:**
 - *Medição:* roteiro com o Gerenciador de Tarefas e os contadores do processo, com os resultados registrados no plano ou num relatório (CA-31).
+
+---
+
+#### T-30 — Polimento das sugestões das reviews da T-19, T-25 e T-27
+
+- **Status:** Em andamento
+- **Complexidade:** Baixa
+- **Depende de:** T-19, T-25, T-27
+- **Implementa:** RN-26, RN-29, RN-28
+- **Valida:** CA-29, CA-30, CA-27
+- **Decisões base:** ADR-006, ADR-007
+- **Telas:** UI-04 (perfil), UI-06 (dispositivoRemovido)
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Origem: sugestões das reviews (`REVIEW-T-19-*`, `REVIEW-T-25-*`, `REVIEW-T-27-*`). O que a fatia cobre:
+- no seletor de perfil da página Spotter, marcar os jogos que ainda não têm adaptador ("em breve");
+- atualizar a página aberta quando o jogo conectado muda (dica "Este é o jogo conectado") e quando o dispositivo de saída escolhido some ou volta (aviso de UI-06.dispositivoRemovido);
+- na versão dos builds da CI, aceitar como base só tags no formato `vX.Y.Z`.
+
+**Critério de aceite (testável):**
+- O seletor de perfil indica quais jogos ainda não estão disponíveis.
+- Com a página Spotter ou Áudio e rádio aberta, a dica do jogo conectado e o aviso de dispositivo indisponível acompanham a mudança sem trocar de página.
+- Uma tag fora do formato `vX.Y.Z` (ex.: `v2`, `v1.0.0+build`) não vira a base da versão da CI.
+
+**Testes a escrever:**
+- *Unit:* opções do seletor de perfil (disponível, conectado) e a decisão de remontar a página quando o estado muda.
+- *Script:* casos novos no `-SelfTest` do `ci-version.ps1`.
 
 ---
 
