@@ -51,6 +51,6 @@
     - `mGamePhase` de 0 a 9;
     - `mInRealtime` 0 ou 1.
 
-  Um frame plausível zera a contagem. Quando o layout é incompatível, o Painel e o tray mostram "versão do jogo incompatível". Se a recusa foi pelo tamanho, o app tenta conectar de novo a cada 1 s, o que custa microssegundos e não lê nada. Se foi pelas invariantes, só tenta de novo depois de 30 s. O aviso some com o primeiro dado novo, quando o jogo fecha ou quando o jogo é desligado em Jogos; se o jogo reconectar parado no menu, ele continua até chegar dado novo.
+  Um frame plausível zera a contagem. Quando o layout é incompatível, o Painel e o tray mostram "versão do jogo incompatível". Se a recusa foi pelo tamanho, o app tenta conectar de novo a cada 1 s, o que custa microssegundos e não lê nada. Se foi pelas invariantes, só tenta de novo depois de 30 s. O aviso some com o primeiro dado novo, quando o jogo é desligado em Jogos ou quando o jogo fecha. Depois de uma recusa pelas invariantes, o fechamento do jogo só é percebido na tentativa seguinte, até 30 s depois; se o jogo reconectar parado no menu, ele continua até chegar dado novo.
   - **Testes:** memória sintética em `LmuConnectionTests` e loop em `TelemetryPumpTests`.
   - **Pendente:** validar no jogo as transições de sessão (R-02 de `docs/reviews/REVIEW-T-13-2026-12-01-round3.md`), registrando a capacidade do `LMU_Data` e os valores de `playerHasVehicle` e `playerVehicleIdx` fora do carro.

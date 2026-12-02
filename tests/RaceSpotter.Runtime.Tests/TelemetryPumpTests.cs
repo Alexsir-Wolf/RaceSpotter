@@ -38,6 +38,12 @@ public sealed class TelemetryPumpTests : IDisposable
 
         Assert.False(_pump.Connected);
         Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
+
+        // O aviso continua aceso entre as tentativas, sem piscar.
+        _pump.Step(At(0.5));
+        Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
+        _pump.Step(TelemetryPump.ConnectInterval);
+        Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
     }
 
     [Fact]
@@ -51,9 +57,11 @@ public sealed class TelemetryPumpTests : IDisposable
         Assert.Equal(1, _source.Disconnects);
         Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
 
-        // Antes de 30 s não tenta o jogo de novo; depois, tenta.
+        // Antes de 30 s não tenta o jogo de novo, e o aviso continua aceso; depois, tenta.
         _pump.Step(At(1));
+        Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
         _pump.Step(At(29.9));
+        Assert.Equal(GameId.LeMansUltimate, _pump.IncompatibleGame);
         Assert.Equal(1, _source.ConnectAttempts);
         _pump.Step(TelemetryPump.IncompatibleRetry);
         Assert.Equal(2, _source.ConnectAttempts);

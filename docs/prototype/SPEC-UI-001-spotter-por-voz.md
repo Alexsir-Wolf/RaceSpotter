@@ -80,7 +80,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-01.aguardando` | Nenhum jogo conectado | "Aguardando um jogo" | Código |
-| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | **Não implementado:** o texto existe em `StatusText`, mas o serviço só conhece o jogo depois de conectar (ver lacuna 7) |
+| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | **Não implementado:** texto removido; o serviço só conhece o jogo depois de conectar (ver lacuna 7) |
 | Layout incompatível | `UI-01.layoutIncompativel` | Layout do jogo não bate (RN-23) | "Le Mans Ultimate: versão do jogo incompatível…" | Código (T-13) |
 | Conectado | `UI-01.conectado` | Jogo conectado | "Conectado ao Le Mans Ultimate" | Código |
 | Silenciado | `UI-01.silenciado` | Silêncio de 10 min ativo | "Silenciado até 14:32" e o item "Voltar a falar" | Código |
