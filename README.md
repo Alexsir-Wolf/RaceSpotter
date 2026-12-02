@@ -129,7 +129,7 @@ A documentação segue o pipeline SDD (arquitetura → PRD → SPEC-UI → plano
 Correções, novos jogos, vozes e traduções são bem-vindos.
 
 - **Aviso errado no jogo?** Grave a sessão com o `rsrecorder` (`rsrecorder record sessao.rsrec`) e anexe o arquivo na issue: dá para reproduzir exatamente o que aconteceu.
-- **Novo jogo?** Os adaptadores usam só a documentação e os SDKs oficiais de cada jogo.
+- **Novo jogo?** Os adaptadores usam só a documentação e os SDKs oficiais de cada jogo. Cada adaptador entra com testes de 0 B no `Read` e no `Map` e com um benchmark em `tests/RaceSpotter.Benchmarks`; o `AllocationGuardTests` falha na CI se o adaptador não estiver registrado nele ou se o benchmark registrado não existir.
 - **Nova voz ou idioma?** Comece pelo [catálogo de frases](catalog/spotter.json) e pelo [guia de gravação](docs/voice-packs/gravacao.md).
 
 ## Política de assinatura de código
