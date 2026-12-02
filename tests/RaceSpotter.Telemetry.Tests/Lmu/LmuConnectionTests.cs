@@ -124,6 +124,8 @@ public sealed class LmuConnectionTests : IDisposable
     [InlineData("jogo pausado (fase 9)")]
     [InlineData("contagens no máximo do SDK")]
     [InlineData("jogador no último carro ativo")]
+    [InlineData("sem carro do jogador, com índice antigo")]
+    [InlineData("carro do jogador marcado sem carros ativos")]
     public void Valores_validos_no_limite_nao_viram_incompativel(string caso)
     {
         var data = CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
@@ -136,6 +138,18 @@ public sealed class LmuConnectionTests : IDisposable
             case "contagens no máximo do SDK":
                 data.Write(ActiveVehiclesOffset, (byte)LmuSharedMemory.MaxVehicles);
                 data.Write(NumVehiclesOffset, LmuSharedMemory.MaxVehicles);
+                break;
+            case "sem carro do jogador, com índice antigo":
+                // Espectador ou replay: o índice pode ficar fora dos ativos sem quebrar o layout.
+                data.Write(ActiveVehiclesOffset, (byte)3);
+                data.Write(PlayerHasVehicleOffset, (byte)0);
+                data.Write(PlayerVehicleIdxOffset, (byte)7);
+                break;
+            case "carro do jogador marcado sem carros ativos":
+                // Saída da sessão: a flag do jogador pode ficar ligada com zero carros.
+                data.Write(ActiveVehiclesOffset, (byte)0);
+                data.Write(PlayerHasVehicleOffset, (byte)1);
+                data.Write(PlayerVehicleIdxOffset, (byte)0);
                 break;
             default:
                 data.Write(ActiveVehiclesOffset, (byte)3);

@@ -7,8 +7,7 @@ namespace RaceSpotter.Runtime;
 public static class StatusText
 {
     /// <summary>
-    /// Texto do status atual. A ordem de prioridade é: layout incompatível, silenciado, conectado, conectando
-    /// e aguardando.
+    /// Texto do status atual. A ordem de prioridade é: layout incompatível, silenciado, conectado e aguardando.
     /// </summary>
     /// <param name="status">Estado do serviço.</param>
     /// <param name="gameName">Nome de exibição de cada jogo.</param>
@@ -34,8 +33,7 @@ public static class StatusText
             return withRate ? $"{connected} · {UiText.Format("status.rate", status.FramesPerSecond)}" : connected;
         }
 
-        return status.Game != GameId.None
-            ? UiText.Format("status.detected", gameName(status.Game))
-            : UiText.Get("status.waiting");
+        // Sem estado "conectando": o app só reconhece o jogo ao conectar (SPEC-UI-001, lacuna 7).
+        return UiText.Get("status.waiting");
     }
 }

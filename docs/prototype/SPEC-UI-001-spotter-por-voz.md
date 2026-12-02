@@ -107,7 +107,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Regra | Como aparece na tela |
 |---|---|
 | RN-02 | O radar acende a zona ESQ ou DIR enquanto há um aviso daquele lado. O último aviso aparece em destaque âmbar |
-| RN-22 | O status no cabeçalho tem um ponto colorido e o texto: aguardando, conectando, conectado com a frequência em Hz, ou silenciado |
+| RN-22 | O status no cabeçalho tem um ponto colorido e o texto: aguardando, conectado com a frequência em Hz, silenciado ou layout incompatível |
 | RN-24 | O interruptor "Spotter ativo" fica no cabeçalho, e o botão "Testar voz" no cartão de voz |
 | RN-31 | O cartão "Desempenho" mostra a leitura em Hz |
 | RN-15 | O cartão "Voz ativa" mostra o nome do pacote, ou "Nenhum pacote de voz instalado" |
@@ -252,7 +252,7 @@ Definidos em `src/RaceSpotter.App/Ui/UiKit.cs`.
 | `SliderRow` | UI-04, UI-06 | Rótulo, controle deslizante e valor formatado (s, ms, km/h, m, %) | default |
 | `PrimaryButton` / `SecondaryButton` | UI-02, UI-04, UI-05 | Botões âmbar e neutro | default, hover |
 | Navegação lateral | Janela (UI-02 a UI-06) | Logo, 5 itens e item ativo em destaque | ativo, inativo |
-| Status com ponto | UI-02 (e o texto no UI-01) | Ponto colorido e texto de status | aguardando, conectando, conectado, silenciado |
+| Status com ponto | UI-02 (e o texto no UI-01) | Ponto colorido e texto de status | aguardando, conectado, silenciado, layout incompatível |
 
 ---
 

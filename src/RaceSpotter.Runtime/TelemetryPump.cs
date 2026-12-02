@@ -82,6 +82,12 @@ internal sealed class TelemetryPump : IDisposable
         if (_source is null)
         {
             Volatile.Write(ref _fps, 0);
+            if (_incompatibleGame != GameId.None && !_isEnabled(_incompatibleGame))
+            {
+                // Jogo desligado nas configurações durante a espera de 30 s: o aviso some na hora.
+                _incompatibleGame = GameId.None;
+            }
+
             if (now < _nextConnectAttempt)
             {
                 return false;
