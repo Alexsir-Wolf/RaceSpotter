@@ -191,8 +191,13 @@ internal sealed class App : Application
             return;
         }
 
+        MemoryTrim.Cancel();
         _window = new SettingsWindow(_service!, _settings!, section);
-        _window.Closed += (_, _) => _window = null;
+        _window.Closed += (_, _) =>
+        {
+            _window = null;
+            MemoryTrim.AfterWindowClosed(); // RN-33: devolve a memória da janela ao Windows (T-29)
+        };
         _window.Show();
         Dispatcher.UIThread.Post(() => _window?.Activate());
     }

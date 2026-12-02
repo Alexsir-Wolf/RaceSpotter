@@ -871,7 +871,8 @@ Em seguida, lançar a 0.1.1 assinada. O README já tem a política de assinatura
 
 #### T-29 — Medir o desempenho e reduzir a memória depois de abrir a janela
 
-- **Status:** Pendente
+- **Status:** Bloqueado
+- **Bloqueio:** falta a medição com o jogo rodando na máquina de referência (roteiro em `docs/testes/desempenho.md`); o código da liberação de memória e o script de medição já estão na branch `task/PLAN-001-T-29`
 - **Complexidade:** Média
 - **Depende de:** T-22
 - **Implementa:** RN-30, RN-32, RN-33, RN-35

@@ -20,5 +20,8 @@ internal static class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .WithInterFont()
+
+            // Limita o cache de texturas do Skia na GPU (o padrão é bem maior): a janela é simples e fica pouco aberta (RN-33).
+            .With(new SkiaOptions { MaxGpuResourceSizeBytes = 16 * 1024 * 1024 })
             .LogToTrace();
 }

@@ -65,6 +65,11 @@ internal sealed class SettingsWindow : Window
             _refresh.Stop();
             LanguageChanged -= OnLanguageChanged;
             _service.PacksLoaded -= OnPacksLoaded;
+
+            // Solta a árvore visual na hora, para a coleta depois do fechamento encontrar tudo livre.
+            _dashboard = null;
+            _content.Content = null;
+            Content = null;
         };
 
         Show(Math.Clamp(section, 0, Sections.Length - 1));
