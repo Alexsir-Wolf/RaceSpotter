@@ -58,7 +58,8 @@ internal static partial class MemoryTrim
         Trace.TraceInformation($"Memória depois de fechar a janela: {workingSetBefore / (1024 * 1024)} MB → {after.WorkingSet64 / (1024 * 1024)} MB (working set).");
     }
 
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool SetProcessWorkingSetSizeEx(nint process, nint minimum, nint maximum, uint flags);
+    // Só tipos blittable, sem marshalling: o gerador não precisa de código unsafe no projeto. Retorno BOOL (0 = falha),
+    // ignorado: se o Windows recusar, a memória só não sai do working set.
+    [LibraryImport("kernel32.dll")]
+    private static partial int SetProcessWorkingSetSizeEx(nint process, nint minimum, nint maximum, uint flags);
 }
