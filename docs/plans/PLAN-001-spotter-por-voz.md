@@ -475,7 +475,7 @@ Origem: backlog (achados do teste da 0.1.0).
 
 #### T-15 — Benchmark de leitura por jogo
 
-- **Status:** Pendente
+- **Status:** Em andamento
 - **Complexidade:** Baixa
 - **Depende de:** T-09
 - **Implementa:** RN-34
