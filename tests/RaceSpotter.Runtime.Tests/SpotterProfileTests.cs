@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using RaceSpotter.Core.Spotter;
 using RaceSpotter.Telemetry;
 
 namespace RaceSpotter.Runtime.Tests;
@@ -202,7 +203,7 @@ public sealed class SpotterProfileTests
     }
 }
 
-/// <summary>O serviço aplica o perfil do jogo conectado no motor (RN-26, CA-29).</summary>
+/// <summary>O serviço aplica o perfil do jogo conectado no motor e nas frases (RN-26, CA-29).</summary>
 [SupportedOSPlatform("windows")]
 public sealed class SpotterServiceProfileTests
 {
@@ -216,29 +217,75 @@ public sealed class SpotterServiceProfileTests
         service.Apply(settings);
         Assert.Equal(4.5f, service.EngineOptions.CarLength);
 
-        service.SetActiveGame(GameId.LeMansUltimate);
+        // O mesmo caminho que o loop de telemetria chama ao conectar e desconectar.
+        service.OnConnectionChanged(true, GameId.LeMansUltimate);
         Assert.Equal(5f, service.EngineOptions.CarLength);
         Assert.Equal(GameId.LeMansUltimate, service.ActiveProfileGame);
 
-        service.SetActiveGame(GameId.AssettoCorsaCompetizione);
-        Assert.Equal(4.6f, service.EngineOptions.CarLength);
+        service.OnConnectionChanged(false, GameId.None);
+        Assert.Equal(4.5f, service.EngineOptions.CarLength);
+        Assert.Equal(GameId.None, service.ActiveProfileGame);
 
-        service.SetActiveGame(GameId.None);
+        service.OnConnectionChanged(true, GameId.AssettoCorsaCompetizione);
+        Assert.Equal(4.6f, service.EngineOptions.CarLength);
+        Assert.Equal(GameId.AssettoCorsaCompetizione, service.ActiveProfileGame);
+
+        service.OnConnectionChanged(false, GameId.None);
+    }
+
+    [Fact]
+    public void Desconectar_volta_ao_perfil_padrao_mesmo_com_o_jogo_informado()
+    {
+        var settings = new AppSettings().WithProfile(GameId.LeMansUltimate, new SpotterProfile { CarLength = 5 });
+        using var service = new SpotterService(settings);
+        service.OnConnectionChanged(true, GameId.LeMansUltimate);
+
+        service.OnConnectionChanged(false, GameId.LeMansUltimate);
+
+        Assert.Equal(GameId.None, service.ActiveProfileGame);
         Assert.Equal(4.5f, service.EngineOptions.CarLength);
     }
 
     [Fact]
-    public void Mudar_o_perfil_do_jogo_conectado_vale_na_hora()
+    public void Mudar_o_perfil_do_jogo_conectado_vale_na_hora_e_o_de_outro_jogo_nao_mexe_no_motor()
     {
         var settings = new AppSettings();
         using var service = new SpotterService(settings);
         service.SetActiveGame(GameId.LeMansUltimate);
 
-        service.Apply(settings.WithProfile(GameId.LeMansUltimate, new SpotterProfile { CarLength = 5.3 }));
+        var withLmu = settings.WithProfile(GameId.LeMansUltimate, new SpotterProfile { CarLength = 5.3 });
+        service.Apply(withLmu);
         Assert.Equal(5.3f, service.EngineOptions.CarLength, 0.001f);
 
-        // Mudar o perfil de outro jogo não mexe no motor.
-        service.Apply(settings.WithProfile(GameId.IRacing, new SpotterProfile { CarLength = 4.1 }));
-        Assert.Equal(4.5f, service.EngineOptions.CarLength);
+        service.Apply(withLmu.WithProfile(GameId.IRacing, new SpotterProfile { CarLength = 4.1 }));
+        Assert.Equal(5.3f, service.EngineOptions.CarLength, 0.001f);
+    }
+
+    [Fact]
+    public void Frases_seguem_o_modo_oval_e_o_tres_lado_a_lado_do_perfil_do_jogo()
+    {
+        var settings = new AppSettings { OvalMode = false, ThreeWideCalls = true }
+            .WithProfile(GameId.LeMansUltimate, new SpotterProfile { OvalMode = true, OvalInsideIsLeft = false, ThreeWideCalls = false });
+        using var service = new SpotterService(settings);
+        service.Apply(settings);
+
+        var road = CallPhrases.KeyFor(SpotterCall.CarLeft, ovalMode: false, insideIsLeft: true, threeWideCalls: true);
+        var oval = CallPhrases.KeyFor(SpotterCall.CarLeft, ovalMode: true, insideIsLeft: false, threeWideCalls: false);
+        Assert.NotEqual(road, oval);
+        Assert.Equal(road, service.PhraseKeyFor(SpotterCall.CarLeft));
+
+        service.SetActiveGame(GameId.LeMansUltimate);
+        Assert.Equal(oval, service.PhraseKeyFor(SpotterCall.CarLeft));
+
+        // Sem três lado a lado no perfil, o aviso do meio vira o do lado com carro.
+        Assert.Equal(
+            CallPhrases.KeyFor(SpotterCall.ThreeWideYouOnLeft, ovalMode: true, insideIsLeft: false, threeWideCalls: false),
+            service.PhraseKeyFor(SpotterCall.ThreeWideYouOnLeft));
+        Assert.NotEqual(
+            CallPhrases.KeyFor(SpotterCall.ThreeWideYouOnLeft, ovalMode: true, insideIsLeft: false, threeWideCalls: true),
+            service.PhraseKeyFor(SpotterCall.ThreeWideYouOnLeft));
+
+        service.SetActiveGame(GameId.None);
+        Assert.Equal(road, service.PhraseKeyFor(SpotterCall.CarLeft));
     }
 }

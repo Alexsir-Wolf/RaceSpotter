@@ -76,6 +76,8 @@ public sealed class SpotterService : IDisposable
     private Timer? _audioCheck;
     private volatile int _sampleRate;
     private volatile GameId _activeGame = GameId.None;
+    private readonly Lock _profileLock = new();
+    private readonly string?[] _keyByCall = new string?[Enum.GetValues<SpotterCall>().Length];
     private Thread? _thread;
     private volatile bool _running;
     private volatile AppSettings _settings;
@@ -168,12 +170,11 @@ public sealed class SpotterService : IDisposable
             }
         }
 
-        _engine.Options = settings.ToSpotterOptions(_activeGame);
         _mixer.Volume = (float)settings.Volume;
         _mixer.Radio = settings.ToRadioSettings();
         _mixer.StartBeep = settings.StartBeep ? _openBeep : null;
         _mixer.EndBeep = settings.EndBeep ? _closeBeep : null;
-        RebuildPhrases();
+        ApplyProfile();
     }
 
     /// <summary>Silencia o spotter por um tempo (menu do tray).</summary>
@@ -251,11 +252,36 @@ public sealed class SpotterService : IDisposable
         }
 
         Packs = packs;
-        RebuildPhrases();
+        ApplyProfile();
         PacksLoaded?.Invoke();
     }
 
-    private void RebuildPhrases()
+    /// <summary>
+    /// Aplica o perfil do jogo ativo (RN-26): opções do motor, chaves das frases (modo oval, três lado a lado) e a
+    /// tabela de frases. Chamado pela UI (<see cref="Apply"/>), pela thread de telemetria (conexão) e pelo carregamento
+    /// dos pacotes; o lock garante que o último a rodar usa as configurações e o jogo mais recentes. Fora do laço por
+    /// frame (ADR-002).
+    /// </summary>
+    private void ApplyProfile()
+    {
+        lock (_profileLock)
+        {
+            var settings = _settings;
+            var profile = settings.ProfileFor(_activeGame);
+            _engine.Options = profile.ToSpotterOptions();
+            foreach (var call in Enum.GetValues<SpotterCall>())
+            {
+                _keyByCall[(int)call] = CallPhrases.KeyFor(call, profile.OvalMode, profile.OvalInsideIsLeft, profile.ThreeWideCalls);
+            }
+
+            RebuildPhrases(settings);
+        }
+    }
+
+    /// <summary>Chave da frase de cada aviso no perfil em uso (para testes).</summary>
+    internal string? PhraseKeyFor(SpotterCall call) => _keyByCall[(int)call];
+
+    private void RebuildPhrases(AppSettings settings)
     {
         var packs = Packs;
         if (packs.Count == 0)
@@ -263,8 +289,6 @@ public sealed class SpotterService : IDisposable
             return;
         }
 
-        var settings = _settings;
-        var profile = settings.ProfileFor(_activeGame);
         var primary = packs.FirstOrDefault(p => p.Manifest.Id == settings.VoicePackId)
             ?? packs.FirstOrDefault(p => p.Manifest.Locale.Equals(settings.UiLanguage, StringComparison.OrdinalIgnoreCase))
             ?? packs[0];
@@ -272,7 +296,7 @@ public sealed class SpotterService : IDisposable
         var table = PhraseTable.Build(PhraseCatalog.Spotter.Keys, primary, packs);
         foreach (var call in Enum.GetValues<SpotterCall>())
         {
-            var key = CallPhrases.KeyFor(call, profile.OvalMode, profile.OvalInsideIsLeft, profile.ThreeWideCalls);
+            var key = _keyByCall[(int)call];
             _phraseByCall[(int)call] = key is not null && table.TryGet(key, out var phrase) ? phrase : null;
         }
 
@@ -336,10 +360,11 @@ public sealed class SpotterService : IDisposable
         _ = Task.Run(() => LoadPacks(info.SampleRate));
     }
 
-    private void OnConnectionChanged(bool connected)
+    /// <summary>Conexão do loop de telemetria: GC de baixa latência em sessão e o perfil do jogo conectado (RN-26).</summary>
+    internal void OnConnectionChanged(bool connected, GameId game)
     {
         GCSettings.LatencyMode = connected ? GCLatencyMode.SustainedLowLatency : GCLatencyMode.Interactive;
-        SetActiveGame(connected && _pump is { } pump ? pump.Game : GameId.None);
+        SetActiveGame(connected ? game : GameId.None);
     }
 
     /// <summary>
@@ -349,8 +374,7 @@ public sealed class SpotterService : IDisposable
     internal void SetActiveGame(GameId game)
     {
         _activeGame = game;
-        _engine.Options = _settings.ToSpotterOptions(game);
-        RebuildPhrases();
+        ApplyProfile();
     }
 
     /// <summary>Jogo cujo perfil está em uso (<see cref="GameId.None"/> = perfil padrão).</summary>
