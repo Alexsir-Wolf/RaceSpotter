@@ -41,6 +41,7 @@
 
 - **Layout:** os testes conferem tamanhos e offsets contra o cálculo feito à mão a partir dos headers (`LmuLayoutTests`). Os dois batem em todas as structs.
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
+- **Desempenho:** o `Map` com 60 carros leva cerca de 0,56 µs e aloca 0 B (`LmuMapperBenchmarks`). O `Read` inteiro, pela memória compartilhada com 64 carros, também aloca 0 B em cada caminho por frame: frame novo, repetido, menu, layout incompatível, trava ocupada pelo jogo e jogo esperando a trava (`LmuReadAllocationTests`, RN-34).
 - **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
 - **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão. Com `activeVehicles` zerado, o Painel e o tray mostram "Jogo aberto, aguardando sessão" (RN-22). Enquanto os eventos não existem, a leitura faz polling de 10 ms e procura os eventos uma vez por segundo; quando aparecem, passa a segui-los na mesma conexão (RN-31). Cada procura sem sucesso aloca ~96 B (exceção ao ADR-002, limitada a uma por segundo e só sem os eventos); com os eventos, a espera não aloca. Testes em `LmuConnectionTests` e `TelemetryPumpTests`; falta conferir no jogo a passagem do menu para a pista.
 - **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere:
