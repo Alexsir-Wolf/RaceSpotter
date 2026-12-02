@@ -450,7 +450,7 @@ Origem: T026. Conferir o layout conforme a RN-23: tamanho no `TryConnect` e, no 
 #### T-14 — Fatia de status "aguardando sessão" e reabertura dos eventos do LMU
 
 - **Status:** Bloqueado
-- **Bloqueio:** R-01 (REVIEW-T-14-2026-12-02-round4)
+- **Bloqueio:** R-01 (REVIEW-T-14-2026-12-02-round5)
 - **Complexidade:** Média
 - **Depende de:** T-09
 - **Implementa:** RN-22, RN-31
