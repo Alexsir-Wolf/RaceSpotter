@@ -28,11 +28,13 @@ function Get-CiVersion([string] $lastTag, [int] $runNumber) {
     return $ci.ToString()
 }
 
-# Última release: a maior tag vX.Y.Z pela ordem SemVer, sem pré-releases (ex.: v0.2.0-rc.1 não conta).
+# Última release: a maior tag vX.Y.Z pela ordem SemVer, sem pré-releases (ex.: v0.2.0-rc.1 não conta) nem metadados de build.
 # Tags que não são versão são ignoradas. Sem nenhuma release, devolve string vazia.
 function Select-LastRelease([string[]] $tags) {
     $best = $null
     foreach ($tag in $tags) {
+        # Só o formato das tags de release (ADR-007, gatilho do release.yml): v2, v1.0.0+build e afins não contam.
+        if ($tag -notmatch '^v\d+\.\d+\.\d+$') { continue }
         $version = $null
         if (-not [System.Management.Automation.SemanticVersion]::TryParse(($tag -replace '^v', ''), [ref] $version)) { continue }
         if ($version.PreReleaseLabel) { continue }
@@ -67,6 +69,9 @@ if ($SelfTest) {
         @{ Tags = @('v0.2.0-rc.1', 'v0.1.0'); Expected = 'v0.1.0' },
         @{ Tags = @('v0.2.0', 'v0.2.0-rc.1'); Expected = 'v0.2.0' },
         @{ Tags = @('qualquer', 'v1.0.0'); Expected = 'v1.0.0' },
+        @{ Tags = @('v1.0.0', 'v2'); Expected = 'v1.0.0' },
+        @{ Tags = @('v1.0.0', 'v1.0.1+build'); Expected = 'v1.0.0' },
+        @{ Tags = @('v1.0.0', 'v1.2'); Expected = 'v1.0.0' },
         @{ Tags = @(); Expected = '' }
     )
     foreach ($case in $selection) {
