@@ -89,7 +89,7 @@ public class StatusTextTests
     public void Status_do_servico_parado_aguarda_um_jogo()
     {
         var until = new DateTime(2026, 12, 2, 16, 0, 0);
-        var status = ServiceStatus.Of(null, 2, 1, spotterEnabled: false, pausedUntil: until, voicePackName: "Voz", audioError: "erro");
+        var status = ServiceStatus.Of(null, 2, 1, spotterEnabled: true, pausedUntil: until, voicePackName: "Voz", audioError: "erro");
 
         Assert.Equal(GameId.None, status.Game);
         Assert.False(status.Connected);
@@ -98,7 +98,7 @@ public class StatusTextTests
         Assert.Equal(GameId.None, status.IncompatibleGame);
         Assert.Equal(2, status.AnnouncedLeft);
         Assert.Equal(1, status.AnnouncedRight);
-        Assert.False(status.SpotterEnabled);
+        Assert.True(status.SpotterEnabled);
         Assert.Equal(until, status.PausedUntil);
         Assert.Equal("Voz", status.VoicePackName);
         Assert.Equal("erro", status.AudioError);
