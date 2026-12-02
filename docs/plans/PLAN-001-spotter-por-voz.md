@@ -903,7 +903,7 @@ O que fazer:
 
 #### T-30 — Polimento das sugestões das reviews da T-19, T-25 e T-27
 
-- **Status:** Em andamento
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-19, T-25, T-27
 - **Implementa:** RN-26, RN-29, RN-28
