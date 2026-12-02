@@ -35,6 +35,12 @@ public interface ITelemetrySource : IDisposable
     /// </summary>
     bool IsLayoutIncompatible { get; }
 
+    /// <summary>
+    /// Conectada, mas a última leitura encontrou o jogo sem sessão (menu ou carregamento): a UI mostra "aguardando
+    /// sessão" em vez de "conectado" (RN-22).
+    /// </summary>
+    bool IsAwaitingSession { get; }
+
     /// <summary>Tenta conectar. Barato quando o jogo não está aberto; pode ser chamado periodicamente.</summary>
     bool TryConnect();
 

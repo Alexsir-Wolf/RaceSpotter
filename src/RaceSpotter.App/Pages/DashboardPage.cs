@@ -46,7 +46,8 @@ internal sealed class DashboardPage
     {
         var status = _service.Status;
         var incompatible = status.IncompatibleGame != Telemetry.GameId.None;
-        _statusDot.Fill = incompatible ? Palette.Danger : status.Connected ? Palette.Connected : Palette.Idle;
+        var inSession = status.Connected && !status.AwaitingSession;
+        _statusDot.Fill = incompatible ? Palette.Danger : inSession ? Palette.Connected : Palette.Idle;
         _statusText.Text = StatusText.Line(status, GameName, withRate: true);
         _statusText.Foreground = incompatible ? Palette.Danger : Palette.TextSecondary;
 

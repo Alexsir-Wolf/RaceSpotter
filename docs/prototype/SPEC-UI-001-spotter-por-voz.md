@@ -28,7 +28,7 @@
 |---|---|
 | Código (`src/RaceSpotter.App`) | Telas, elementos, estados implementados, navegação e textos (`UiText`) |
 | Capturas (`docs/images`) | Layout das páginas Painel, Spotter, Voz e Áudio |
-| PRD-001 | Estados ainda não implementados: aguardando sessão, layout incompatível, perfis e dispositivo |
+| PRD-001 | Estados ainda não implementados: perfis e dispositivo |
 | Arquitetura | Stack, tray primeiro, janela descartada ao fechar |
 
 ---
@@ -86,7 +86,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Silenciado | `UI-01.silenciado` | Silêncio de 10 min ativo | "Silenciado até 14:32" e o item "Voltar a falar" | Código |
 | Desligado | `UI-01.desligado` | Spotter desligado | "Spotter ativo" sem marcação | Código |
 | Atualização pronta | `UI-01.atualizacao` | O Velopack baixou uma versão nova | O item de atualização no topo, seguido de um separador | Código |
-| Aguardando sessão | `UI-01.aguardandoSessao` | Jogo no menu, sem sessão | "Jogo aberto, aguardando sessão" | **Derivado do PRD (CA-20), não implementado** |
+| Aguardando sessão | `UI-01.aguardandoSessao` | Jogo no menu, sem sessão | "Jogo aberto, aguardando sessão" | Código (T-14) |
 
 **Navegação:**
 - "Abrir configurações" ou clique esquerdo → `UI-02`. Se a janela já estiver aberta, ela é trazida para a frente.
@@ -124,7 +124,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Sem pacote | `UI-02.semPacote` | Nenhum `.rspack` carregado | "Nenhum pacote de voz instalado" | Código |
 | Erro de áudio | `UI-02.erroAudio` | A saída WASAPI falhou | Faixa vermelha "Sem saída de áudio: {erro}" | Código |
 | Sem histórico | `UI-02.semHistorico` | Nenhum aviso ainda | "Nenhum aviso ainda." | Código |
-| Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | "Jogo aberto, aguardando sessão", sem "0 Hz" | **Derivado do PRD (CA-20), não implementado** |
+| Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | "Jogo aberto, aguardando sessão", sem "0 Hz", ponto cinza | Código (T-14) |
 | Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou dados do layout não batem | Ponto e texto vermelhos: "Le Mans Ultimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter." O tray mostra o mesmo texto | Código (T-13) |
 
 **Elementos principais:**
@@ -292,7 +292,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-17 | UI-06 | ✅ Coberta |
 | RN-20 | UI-03 | ✅ Coberta |
 | RN-21 | UI-02.aguardando | ✅ Coberta |
-| RN-22 | UI-01, UI-02 | ❌ Falta o estado "aguardando sessão" (UI-01 e UI-02 `.aguardandoSessao`) |
+| RN-22 | UI-01.aguardandoSessao, UI-02.aguardandoSessao | ✅ Coberta (T-14) |
 | RN-23 | UI-01.layoutIncompativel, UI-02.layoutIncompativel | ✅ Coberta |
 | RN-24 | UI-01, UI-02 | ✅ Coberta |
 | RN-25 | UI-04, UI-06 | ✅ Coberta |
@@ -312,7 +312,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-15 | UI-05.pacoteInvalido | ❌ Estado não implementado |
 | CA-17 | UI-01 / UI-02 ("Testar voz") | ✅ Coberto |
 | CA-19 | UI-02.aguardando → UI-02.conectado | ✅ Coberto |
-| CA-20 | UI-01/UI-02 `.aguardandoSessao` | ❌ Não implementado (T-14) |
+| CA-20 | UI-01/UI-02 `.aguardandoSessao` | ✅ Coberto (T-14) |
 | CA-21 | UI-01 e UI-02 `.layoutIncompativel` | ✅ Coberto (T-13) |
 | CA-22 | UI-03 | ✅ Coberto |
 | CA-23 | UI-01 | ✅ Coberto |

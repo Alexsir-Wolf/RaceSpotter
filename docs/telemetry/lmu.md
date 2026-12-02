@@ -42,7 +42,7 @@
 - **Layout:** os testes conferem tamanhos e offsets contra o cálculo feito à mão a partir dos headers (`LmuLayoutTests`). Os dois batem em todas as structs.
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
 - **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
-- **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão.
+- **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão. Com `activeVehicles` zerado, o Painel e o tray mostram "Jogo aberto, aguardando sessão" (RN-22). Enquanto os eventos não existem, a leitura faz polling de 10 ms e procura os eventos uma vez por segundo; quando aparecem, passa a segui-los na mesma conexão (RN-31). Testes em `LmuConnectionTests` e `TelemetryPumpTests`; falta conferir no jogo a passagem do menu para a pista.
 - **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere:
   - **Tamanho:** ao conectar, o `LMU_Data` precisa ter exatamente 327.680 bytes, que é o layout (324.824) arredondado para a página de 4 KB, do jeito que o Windows informa. Uma diferença menor que o resto da página passa, e aí só as invariantes a detectam.
   - **Invariantes do SDK, por 10 frames seguidos:**

@@ -133,6 +133,39 @@ public sealed class TelemetryPumpTests : IDisposable
     }
 
     [Fact]
+    public void CA_20_jogo_no_menu_fica_aguardando_sessao_ate_entrar_na_pista()
+    {
+        _source.IsAwaitingSession = true;
+
+        _pump.Step(At(0));
+
+        Assert.True(_pump.Connected);
+        Assert.True(_pump.AwaitingSession);
+
+        // Entrou na pista: a leitura seguinte já traz a sessão.
+        _source.IsAwaitingSession = false;
+        _source.Reads.Enqueue(ReadResult.NewData);
+        _pump.Step(At(0.1));
+
+        Assert.False(_pump.AwaitingSession);
+    }
+
+    [Fact]
+    public void CA_20_aguardando_sessao_apaga_ao_desconectar()
+    {
+        _source.IsAwaitingSession = true;
+        _pump.Step(At(0));
+        Assert.True(_pump.AwaitingSession);
+
+        // A fonte ainda diria "aguardando", mas o jogo fechou.
+        _source.Reads.Enqueue(ReadResult.NotConnected);
+        _pump.Step(At(0.1));
+
+        Assert.False(_pump.Connected);
+        Assert.False(_pump.AwaitingSession);
+    }
+
+    [Fact]
     public void Jogo_aberto_conecta_e_entrega_o_frame_ao_motor()
     {
         _source.Reads.Enqueue(ReadResult.NewData);
@@ -298,6 +331,8 @@ public sealed class TelemetryPumpTests : IDisposable
         public bool IsConnected { get; private set; }
 
         public bool IsLayoutIncompatible { get; set; }
+
+        public bool IsAwaitingSession { get; set; }
 
         public bool TryConnect()
         {

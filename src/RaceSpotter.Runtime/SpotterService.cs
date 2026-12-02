@@ -25,7 +25,8 @@ public sealed record ServiceStatus(
     DateTime? PausedUntil,
     string? VoicePackName,
     string? AudioError,
-    GameId IncompatibleGame = GameId.None);
+    GameId IncompatibleGame = GameId.None,
+    bool AwaitingSession = false);
 
 /// <summary>
 /// Pipeline em tempo real (T054): detecta o jogo, lê a telemetria numa thread própria, roda o motor e entrega
@@ -69,10 +70,10 @@ public sealed class SpotterService : IDisposable
     public event Action? PacksLoaded;
 
     public ServiceStatus Status => _pump is { } pump
-        ? StatusOf(pump.Game, pump.Connected, pump.FramesPerSecond, pump.IncompatibleGame)
-        : StatusOf(GameId.None, connected: false, fps: 0, GameId.None);
+        ? StatusOf(pump.Game, pump.Connected, pump.FramesPerSecond, pump.IncompatibleGame, pump.AwaitingSession)
+        : StatusOf(GameId.None, connected: false, fps: 0, GameId.None, awaitingSession: false);
 
-    private ServiceStatus StatusOf(GameId game, bool connected, int fps, GameId incompatible) => new(
+    private ServiceStatus StatusOf(GameId game, bool connected, int fps, GameId incompatible, bool awaitingSession) => new(
         game,
         connected,
         fps,
@@ -82,7 +83,8 @@ public sealed class SpotterService : IDisposable
         PausedUntil,
         _packName,
         AudioError,
-        incompatible);
+        incompatible,
+        awaitingSession);
 
     private DateTime? PausedUntil
     {
