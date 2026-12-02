@@ -89,7 +89,7 @@ public sealed class SpotterService : IDisposable
     public SpotterService(AppSettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _audio = new AudioOutputController(new WasapiDevices(), id => new WasapiOutput(_mixer, id));
+        _audio = new AudioOutputController(new WasapiDevices(), id => CreateOutput(_mixer, id));
     }
 
     /// <summary>Pacotes de voz instalados, carregados em segundo plano.</summary>
@@ -300,6 +300,9 @@ public sealed class SpotterService : IDisposable
 
         _pump = null;
     }
+
+    /// <summary>Saída WASAPI no dispositivo pedido (<c>null</c> = padrão do Windows), tocando o mixer.</summary>
+    internal static IAudioOutput CreateOutput(IAudioRenderer renderer, string? deviceId) => new WasapiOutput(renderer, deviceId);
 
     private void CheckAudio()
     {

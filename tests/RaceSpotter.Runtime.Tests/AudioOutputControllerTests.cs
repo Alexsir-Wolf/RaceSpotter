@@ -73,6 +73,74 @@ public sealed class AudioOutputControllerTests
     }
 
     [Fact]
+    public void Dispositivo_conectado_que_falha_ao_abrir_nao_derruba_o_padrao_a_cada_checagem()
+    {
+        _failing.Add(Headset.Id);
+        using var controller = Create();
+        controller.Open(Headset.Id);
+
+        Assert.False(controller.Check());
+        Assert.False(controller.Check());
+
+        Assert.Equal(2, _outputs.Count);
+        Assert.False(_outputs[1].Disposed);
+        Assert.True(controller.DeviceMissing);
+    }
+
+    [Fact]
+    public void Dispositivo_que_falhou_e_tentado_de_novo_quando_sai_e_volta_da_lista()
+    {
+        _failing.Add(Headset.Id);
+        using var controller = Create();
+        controller.Open(Headset.Id);
+
+        _devices.Remove(Headset);
+        Assert.False(controller.Check());
+        _failing.Clear();
+        _devices.Add(Headset);
+
+        Assert.True(controller.Check());
+        Assert.Equal(Headset.Id, controller.ActiveDeviceId);
+        Assert.False(controller.DeviceMissing);
+    }
+
+    [Fact]
+    public void Dispositivo_que_falhou_e_tentado_de_novo_ao_escolher_outra_vez()
+    {
+        _failing.Add(Headset.Id);
+        using var controller = Create();
+        controller.Open(Headset.Id);
+        _failing.Clear();
+
+        controller.Open(Headset.Id);
+
+        Assert.Equal(Headset.Id, controller.ActiveDeviceId);
+        Assert.False(controller.DeviceMissing);
+    }
+
+    [Fact]
+    public void Dispositivo_que_volta_depois_de_abrir_com_sucesso_continua_sendo_seguido()
+    {
+        using var controller = Create();
+        controller.Open(Headset.Id);
+        _devices.Remove(Headset);
+        _outputs[0].IsFaulted = true;
+        Assert.True(controller.Check());
+
+        _devices.Add(Headset);
+        Assert.True(controller.Check());
+        Assert.Equal(Headset.Id, controller.ActiveDeviceId);
+
+        // Some e volta de novo: segue o escolhido outra vez.
+        _devices.Remove(Headset);
+        _outputs[^1].IsFaulted = true;
+        Assert.True(controller.Check());
+        _devices.Add(Headset);
+        Assert.True(controller.Check());
+        Assert.Equal(Headset.Id, controller.ActiveDeviceId);
+    }
+
+    [Fact]
     public void CA_30_dispositivo_removido_durante_o_uso_volta_ao_padrao()
     {
         using var controller = Create();

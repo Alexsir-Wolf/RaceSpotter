@@ -31,6 +31,9 @@ public sealed unsafe class WasapiOutput : IAudioOutput
         _deviceId = deviceId;
     }
 
+    /// <summary>Dispositivo pedido, ou <c>null</c> para o padrão do Windows.</summary>
+    public string? DeviceId => _deviceId;
+
     /// <summary>Formato negociado; disponível depois de <see cref="Start"/>.</summary>
     public AudioOutputInfo? Info { get; private set; }
 

@@ -15,6 +15,12 @@ public sealed class AudioOutputController : IDisposable
     private IAudioOutput? _output;
     private bool _opened;
 
+    /// <summary>
+    /// O escolhido estava conectado e mesmo assim não abriu (ex.: em uso exclusivo por outro app). Só é tentado de
+    /// novo depois de sair e voltar da lista, ou de uma nova escolha, para não derrubar a saída padrão a cada checagem.
+    /// </summary>
+    private bool _chosenFailed;
+
     /// <param name="devices">Enumerador dos dispositivos de saída ativos.</param>
     /// <param name="create">Cria a saída num dispositivo (<c>null</c> = padrão do Windows).</param>
     public AudioOutputController(IAudioDeviceList devices, Func<string?, IAudioOutput> create)
@@ -58,6 +64,7 @@ public sealed class AudioOutputController : IDisposable
         {
             RequestedDeviceId = deviceId;
             _opened = true;
+            _chosenFailed = false;
             Reopen();
         }
     }
@@ -76,7 +83,13 @@ public sealed class AudioOutputController : IDisposable
             }
 
             var faulted = _output is null || _output.IsFaulted;
-            var returned = DeviceMissing && RequestedDeviceId is not null && Contains(RequestedDeviceId) == true;
+            var present = DeviceMissing && RequestedDeviceId is not null ? Contains(RequestedDeviceId) : null;
+            if (present == false)
+            {
+                _chosenFailed = false; // saiu da lista: quando voltar, merece outra tentativa.
+            }
+
+            var returned = present == true && !_chosenFailed;
             if (!faulted && !returned)
             {
                 return false;
@@ -113,11 +126,17 @@ public sealed class AudioOutputController : IDisposable
 
         if (TryStart(target))
         {
+            if (target is not null)
+            {
+                _chosenFailed = false;
+            }
+
             return;
         }
 
         if (target is not null)
         {
+            _chosenFailed = true;
             DeviceMissing = true;
             TryStart(null);
         }
