@@ -17,7 +17,9 @@ public sealed unsafe class LmuReadAllocationTests : IDisposable
     private readonly MemoryMappedFile _dataMap;
     private readonly MemoryMappedFile _lockMap;
     private readonly MemoryMappedViewAccessor _view;
+    private readonly MemoryMappedViewAccessor _lockView;
     private readonly LmuSharedMemory* _memory;
+    private readonly LmuLockData* _lock;
     private readonly TelemetryFrame _frame = new();
 
     public LmuReadAllocationTests()
@@ -27,45 +29,59 @@ public sealed unsafe class LmuReadAllocationTests : IDisposable
         _dataMap = MemoryMappedFile.CreateNew(_names.Data, Unsafe.SizeOf<LmuSharedMemory>());
         _lockMap = MemoryMappedFile.CreateNew(_names.Lock, Unsafe.SizeOf<LmuLockData>());
         _view = _dataMap.CreateViewAccessor();
+        _lockView = _lockMap.CreateViewAccessor();
 
         byte* pointer = null;
         _view.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
         _memory = (LmuSharedMemory*)(pointer + _view.PointerOffset);
+        byte* lockPointer = null;
+        _lockView.SafeMemoryMappedViewHandle.AcquirePointer(ref lockPointer);
+        _lock = (LmuLockData*)(lockPointer + _lockView.PointerOffset);
         WriteSession();
     }
 
     public void Dispose()
     {
         _view.SafeMemoryMappedViewHandle.ReleasePointer();
+        _lockView.SafeMemoryMappedViewHandle.ReleasePointer();
         _view.Dispose();
+        _lockView.Dispose();
         _dataMap.Dispose();
         _lockMap.Dispose();
     }
 
     /// <summary>
     /// Cada caminho do <c>Read</c> que roda por frame: frame novo (lê e converte os 64 carros), frame repetido,
-    /// jogo no menu e layout incompatível.
+    /// jogo no menu, layout incompatível, trava ocupada pelo jogo e jogo esperando a trava.
     /// </summary>
     [Theory]
     [InlineData("frame novo")]
     [InlineData("frame repetido")]
     [InlineData("menu")]
     [InlineData("layout incompativel")]
+    [InlineData("trava ocupada")]
+    [InlineData("jogo esperando a trava")]
     public void Read_nao_aloca_memoria(string caminho)
     {
         var expected = caminho switch
         {
-            "frame novo" => ReadResult.NewData,
+            "frame novo" or "jogo esperando a trava" => ReadResult.NewData,
             "layout incompativel" => ReadResult.LayoutMismatch,
             _ => ReadResult.NoNewData,
         };
-        if (caminho == "menu")
+        var newFrames = expected == ReadResult.NewData;
+        using var lockEvent = new EventWaitHandle(false, EventResetMode.AutoReset, _names.LockEvent);
+        switch (caminho)
         {
-            _memory->Telemetry.ActiveVehicles = 0;
-        }
-        else if (caminho == "layout incompativel")
-        {
-            _memory->Scoring.ScoringInfo.NumVehicles = 5000;
+            case "menu":
+                _memory->Telemetry.ActiveVehicles = 0;
+                break;
+            case "layout incompativel":
+                _memory->Scoring.ScoringInfo.NumVehicles = 5000;
+                break;
+            case "jogo esperando a trava":
+                _lock->Waiters = 1;
+                break;
         }
 
         using var source = new LmuTelemetrySource(_names);
@@ -78,17 +94,29 @@ public sealed unsafe class LmuReadAllocationTests : IDisposable
             ReadFrame(source, 0);
         }
 
+        if (caminho == "trava ocupada")
+        {
+            _lock->Busy = 1;
+        }
+
+        lockEvent.Reset();
         long allocated = 0;
         for (var n = 1; n <= Frames; n++)
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
-            var result = ReadFrame(source, caminho == "frame novo" ? n : 0);
+            var result = ReadFrame(source, newFrames ? n : 0);
             allocated += GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.Equal(expected, result);
         }
 
         Assert.Equal(0, allocated);
-        if (caminho == "frame novo")
+
+        // Confere que as leituras passaram pelo caminho do caso, e não por outro que também não aloca.
+        Assert.Equal(caminho == "menu", source.IsAwaitingSession);
+        Assert.Equal(caminho == "layout incompativel", source.IsLayoutIncompatible);
+        Assert.Equal(caminho == "jogo esperando a trava", lockEvent.WaitOne(0));
+        Assert.Equal(caminho == "trava ocupada" ? 1 : 0, _lock->Busy);
+        if (newFrames)
         {
             Assert.Equal(Cars, _frame.CarCount);
         }

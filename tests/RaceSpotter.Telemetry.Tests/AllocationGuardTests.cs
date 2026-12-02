@@ -28,6 +28,7 @@ public sealed class AllocationGuardTests
             .ToList();
 
         Assert.NotEmpty(adapters);
+        Assert.Contains(typeof(LmuTelemetrySource), adapters);
         Assert.All(adapters, adapter => Assert.True(
             Covered.ContainsKey(adapter),
             $"{adapter.Name} não tem teste de alocação do Read e do Map nem benchmark (RN-34)."));
@@ -42,5 +43,33 @@ public sealed class AllocationGuardTests
             Assert.NotNull(source);
             Assert.Contains(source.GetType(), Covered.Keys);
         });
+    }
+
+    [Fact]
+    public void CA_31_benchmark_de_cada_adaptador_existe()
+    {
+        var benchmarks = Path.Combine(RepositoryRoot(), "tests", "RaceSpotter.Benchmarks");
+
+        Assert.All(Covered.Values, entry =>
+        {
+            var file = Path.Combine(benchmarks, $"{entry.Benchmark}.cs");
+            Assert.True(File.Exists(file), $"Benchmark {entry.Benchmark} não encontrado em {benchmarks}.");
+            Assert.Contains($"class {entry.Benchmark}", File.ReadAllText(file), StringComparison.Ordinal);
+            Assert.Contains("[Benchmark]", File.ReadAllText(file), StringComparison.Ordinal);
+        });
+    }
+
+    /// <summary>Sobe da pasta de saída dos testes até a raiz do repositório (onde está o <c>RaceSpotter.slnx</c>).</summary>
+    private static string RepositoryRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "RaceSpotter.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("Raiz do repositório (RaceSpotter.slnx) não encontrada.");
     }
 }
