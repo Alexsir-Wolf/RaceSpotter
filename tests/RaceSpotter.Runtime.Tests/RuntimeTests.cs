@@ -120,6 +120,7 @@ public class SettingsTests
     }
 }
 
+[Collection(UiTextCollection.Name)]
 public class UiTextTests
 {
     [Fact]

@@ -43,3 +43,14 @@
 - **Mapeamento:** testado com memória sintética (`LmuMapperTests`): rumo, velocidade, pit pelo id, status e zero alocação.
 - **No jogo:** aprovado em 2026-12-01 (LMU 1.4.2, Portimão, 38 carros): dados a ~51 Hz e os 18 itens do roteiro manual.
 - **No menu:** a memória existe, mas fica zerada, e os eventos `LMU_Data_*` só são criados ao entrar numa sessão.
+- **Layout incompatível (RN-23):** o jogo publica a versão dele (`gameVersion`), mas não uma versão do layout. Por isso o adaptador confere:
+  - **Tamanho:** ao conectar, o `LMU_Data` precisa ter exatamente 327.680 bytes, que é o layout (324.824) arredondado para a página de 4 KB, do jeito que o Windows informa. Uma diferença menor que o resto da página passa, e aí só as invariantes a detectam.
+  - **Invariantes do SDK, por 10 frames seguidos:**
+    - `activeVehicles` e `mNumVehicles` até 104;
+    - `playerVehicleIdx` menor que `activeVehicles` quando há carro do jogador;
+    - `mGamePhase` de 0 a 9;
+    - `mInRealtime` 0 ou 1.
+
+  Um frame plausível zera a contagem. Quando o layout é incompatível, o Painel e o tray mostram "versão do jogo incompatível". Se a recusa foi pelo tamanho, o app tenta conectar de novo a cada 1 s, o que custa microssegundos e não lê nada. Se foi pelas invariantes, só tenta de novo depois de 30 s. O aviso some com o primeiro dado novo, quando o jogo é desligado em Jogos ou quando o jogo fecha. Depois de uma recusa pelas invariantes, o fechamento do jogo só é percebido na tentativa seguinte, até 30 s depois; se o jogo reconectar parado no menu, ele continua até chegar dado novo.
+  - **Testes:** memória sintética em `LmuConnectionTests` e loop em `TelemetryPumpTests`.
+  - **Pendente:** validar no jogo as transições de sessão (R-02 de `docs/reviews/REVIEW-T-13-2026-12-01-round5.md`), registrando a capacidade do `LMU_Data` e os valores de `playerHasVehicle` e `playerVehicleIdx` fora do carro.

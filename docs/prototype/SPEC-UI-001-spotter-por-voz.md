@@ -50,7 +50,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 
 | ID | Tela | Acesso | Persona | Implementa (RN) | Valida (CA) |
 |---|---|---|---|---|---|
-| UI-01 | Menu do tray | Ícone na bandeja | Piloto | RN-16, RN-22, RN-24, RN-28 | CA-17, CA-23, CA-27 |
+| UI-01 | Menu do tray | Ícone na bandeja | Piloto | RN-16, RN-22, RN-23, RN-24, RN-28 | CA-17, CA-21, CA-23, CA-27 |
 | UI-02 | Painel | Janela → Painel (clique no tray) | Piloto | RN-02, RN-15, RN-21, RN-22, RN-23, RN-24, RN-31 | CA-19, CA-20, CA-21 |
 | UI-03 | Jogos | Janela → Jogos | Piloto | RN-20 | CA-22 |
 | UI-04 | Spotter | Janela → Spotter | Piloto | RN-03, RN-04, RN-05, RN-07, RN-08, RN-10, RN-11, RN-25, RN-26 | CA-13, CA-24, CA-29 |
@@ -80,6 +80,8 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-01.aguardando` | Nenhum jogo conectado | "Aguardando um jogo" | Código |
+| Conectando | `UI-01.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" (mesmo texto do Painel) | **Não implementado:** texto removido; o serviço só conhece o jogo depois de conectar (ver lacuna 7) |
+| Layout incompatível | `UI-01.layoutIncompativel` | Layout do jogo não bate (RN-23) | "Le Mans Ultimate: versão do jogo incompatível…" | Código (T-13) |
 | Conectado | `UI-01.conectado` | Jogo conectado | "Conectado ao Le Mans Ultimate" | Código |
 | Silenciado | `UI-01.silenciado` | Silêncio de 10 min ativo | "Silenciado até 14:32" e o item "Voltar a falar" | Código |
 | Desligado | `UI-01.desligado` | Spotter desligado | "Spotter ativo" sem marcação | Código |
@@ -105,7 +107,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Regra | Como aparece na tela |
 |---|---|
 | RN-02 | O radar acende a zona ESQ ou DIR enquanto há um aviso daquele lado. O último aviso aparece em destaque âmbar |
-| RN-22 | O status no cabeçalho tem um ponto colorido e o texto: aguardando, conectando, conectado com a frequência em Hz, ou silenciado |
+| RN-22 | O status no cabeçalho tem um ponto colorido e o texto: aguardando, conectado com a frequência em Hz, silenciado ou layout incompatível |
 | RN-24 | O interruptor "Spotter ativo" fica no cabeçalho, e o botão "Testar voz" no cartão de voz |
 | RN-31 | O cartão "Desempenho" mostra a leitura em Hz |
 | RN-15 | O cartão "Voz ativa" mostra o nome do pacote, ou "Nenhum pacote de voz instalado" |
@@ -115,7 +117,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Aguardando | `UI-02.aguardando` | Sem jogo | Ponto cinza e "Aguardando um jogo" | Código |
-| Conectando | `UI-02.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" | Código |
+| Conectando | `UI-02.conectando` | Jogo detectado, sem conexão ainda | "Le Mans Ultimate aberto, conectando…" | **Não implementado:** inalcançável (ver lacuna 7) |
 | Conectado | `UI-02.conectado` | Jogo conectado | Ponto verde e "Conectado ao Le Mans Ultimate · 51 Hz" | Código e captura |
 | Radar ativo | `UI-02.radar` | Aviso de lado em curso | A zona do lado acende em laranja ou azul | Código e captura |
 | Silenciado | `UI-02.silenciado` | Silêncio ativo | "Silenciado até 14:32" | Código |
@@ -123,7 +125,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Erro de áudio | `UI-02.erroAudio` | A saída WASAPI falhou | Faixa vermelha "Sem saída de áudio: {erro}" | Código |
 | Sem histórico | `UI-02.semHistorico` | Nenhum aviso ainda | "Nenhum aviso ainda." | Código |
 | Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | "Jogo aberto, aguardando sessão", sem "0 Hz" | **Derivado do PRD (CA-20), não implementado** |
-| Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou versão do layout não batem | Aviso de versão incompatível do jogo | **Derivado do PRD (CA-21), não implementado** |
+| Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou dados do layout não batem | Ponto e texto vermelhos: "Le Mans Ultimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter." O tray mostra o mesmo texto | Código (T-13) |
 
 **Elementos principais:**
 - Cabeçalho com título, status e o interruptor "Spotter ativo".
@@ -250,7 +252,7 @@ Definidos em `src/RaceSpotter.App/Ui/UiKit.cs`.
 | `SliderRow` | UI-04, UI-06 | Rótulo, controle deslizante e valor formatado (s, ms, km/h, m, %) | default |
 | `PrimaryButton` / `SecondaryButton` | UI-02, UI-04, UI-05 | Botões âmbar e neutro | default, hover |
 | Navegação lateral | Janela (UI-02 a UI-06) | Logo, 5 itens e item ativo em destaque | ativo, inativo |
-| Status com ponto | UI-02 (e o texto no UI-01) | Ponto colorido e texto de status | aguardando, conectando, conectado, silenciado |
+| Status com ponto | UI-02 (e o texto no UI-01) | Ponto colorido e texto de status | aguardando, conectado, silenciado, layout incompatível |
 
 ---
 
@@ -291,7 +293,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-20 | UI-03 | ✅ Coberta |
 | RN-21 | UI-02.aguardando | ✅ Coberta |
 | RN-22 | UI-01, UI-02 | ❌ Falta o estado "aguardando sessão" (UI-01 e UI-02 `.aguardandoSessao`) |
-| RN-23 | UI-02.layoutIncompativel | ❌ Não implementado |
+| RN-23 | UI-01.layoutIncompativel, UI-02.layoutIncompativel | ✅ Coberta |
 | RN-24 | UI-01, UI-02 | ✅ Coberta |
 | RN-25 | UI-04, UI-06 | ✅ Coberta |
 | RN-26 | UI-04.perfil | ❌ Não implementado |
@@ -311,7 +313,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-17 | UI-01 / UI-02 ("Testar voz") | ✅ Coberto |
 | CA-19 | UI-02.aguardando → UI-02.conectado | ✅ Coberto |
 | CA-20 | UI-01/UI-02 `.aguardandoSessao` | ❌ Não implementado (T-14) |
-| CA-21 | UI-02.layoutIncompativel | ❌ Não implementado (T-13) |
+| CA-21 | UI-01 e UI-02 `.layoutIncompativel` | ✅ Coberto (T-13) |
 | CA-22 | UI-03 | ✅ Coberto |
 | CA-23 | UI-01 | ✅ Coberto |
 | CA-24 | UI-04 | ✅ Coberto |
@@ -334,6 +336,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | 4 | "Iniciar com o Windows" (UI-03) não tem RN no PRD | Funcionalidade existente sem rastreio | Adicionar uma RN ao PRD-001 ou aceitar como conveniência |
 | 5 | O rótulo diz "ainda aí", mas a frase falada é "Segura!" | Texto da UI desalinhado com a voz | Trocar o rótulo para "Repetir 'Segura!' a cada" |
 | 6 | O histórico (UI-02) descreve só os avisos de esquerda e direita; os de oval aparecem como esquerda e direita | Pequena divergência no modo oval | Aceitar ou mostrar "por dentro" e "por fora" no modo oval |
+| 7 | Estados `.conectando` (UI-01 e UI-02) inalcançáveis: a conexão é tentada abrindo a memória do jogo, sem consultar processos, então não há "jogo aberto e ainda não conectado" | O texto "conectando…" nunca aparece | Remover o estado ou detectá-lo sem voltar a enumerar processos no ocioso |
 
 ---
 

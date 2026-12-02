@@ -19,7 +19,23 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 {
     private const int LockSpins = 4000;
 
+    /// <summary>Frames seguidos com dados impossíveis antes de declarar o layout incompatível.</summary>
+    internal const int ImplausibleFramesLimit = 10;
+
+    /// <summary>Última fase de jogo documentada no SDK (9 = pausado).</summary>
+    private const byte MaxGamePhase = 9;
+
+    private const int PageSize = 4096;
+
+    /// <summary>
+    /// Capacidade esperada do <c>LMU_Data</c>: o tamanho do layout arredondado para a página, que é como o
+    /// Windows informa o tamanho de um mapeamento.
+    /// </summary>
+    internal static readonly long ExpectedCapacity =
+        (Unsafe.SizeOf<LmuSharedMemory>() + PageSize - 1) / PageSize * PageSize;
+
     private readonly LmuMapper _mapper = new();
+    private readonly LmuNames _names;
     private MemoryMappedFile? _dataMap;
     private MemoryMappedViewAccessor? _dataView;
     private MemoryMappedFile? _lockMap;
@@ -30,10 +46,24 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     private LmuSharedMemory* _memory;
     private LmuLockData* _lock;
     private double _lastElapsed = double.NaN;
+    private int _implausibleFrames;
+
+    public LmuTelemetrySource()
+        : this(LmuNames.Game)
+    {
+    }
+
+    /// <summary>Nomes alternativos dos objetos do jogo, para testes com memória sintética.</summary>
+    internal LmuTelemetrySource(LmuNames names)
+    {
+        _names = names;
+    }
 
     public GameId Game => GameId.LeMansUltimate;
 
     public bool IsConnected => _memory != null;
+
+    public bool IsLayoutIncompatible { get; private set; }
 
     public bool TryConnect()
     {
@@ -44,14 +74,24 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
         try
         {
-            var size = Unsafe.SizeOf<LmuSharedMemory>();
-            _dataMap = MemoryMappedFile.OpenExisting(LmuSharedMemory.MapName, MemoryMappedFileRights.Read);
-            _dataView = _dataMap.CreateViewAccessor(0, size, MemoryMappedFileAccess.Read);
-            _lockMap = MemoryMappedFile.OpenExisting(LmuSharedMemory.LockMapName, MemoryMappedFileRights.ReadWrite);
+            _dataMap = MemoryMappedFile.OpenExisting(_names.Data, MemoryMappedFileRights.Read);
+
+            // Mapeia o objeto inteiro para saber o tamanho publicado pelo jogo (RN-23). O Windows informa o
+            // tamanho arredondado para a página de 4 KB: tamanho diferente desse = layout de outra versão.
+            // Uma mudança menor que o resto da página passa por aqui e fica com as invariantes do Read.
+            _dataView = _dataMap.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+            if (_dataView.Capacity != ExpectedCapacity)
+            {
+                Disconnect();
+                IsLayoutIncompatible = true;
+                return false;
+            }
+
+            _lockMap = MemoryMappedFile.OpenExisting(_names.Lock, MemoryMappedFileRights.ReadWrite);
             _lockView = _lockMap.CreateViewAccessor(0, Unsafe.SizeOf<LmuLockData>(), MemoryMappedFileAccess.ReadWrite);
-            _lockEvent = TryOpenEvent(LmuSharedMemory.LockEventName);
-            _holdEvent = TryOpenEvent(LmuSharedMemory.HoldEventName);
-            _dataEvent = TryOpenEvent(LmuSharedMemory.DataEventName);
+            _lockEvent = TryOpenEvent(_names.LockEvent);
+            _holdEvent = TryOpenEvent(_names.HoldEvent);
+            _dataEvent = TryOpenEvent(_names.DataEvent);
 
             byte* data = null;
             _dataView.SafeMemoryMappedViewHandle.AcquirePointer(ref data);
@@ -61,12 +101,15 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             _memory = (LmuSharedMemory*)(data + _dataView.PointerOffset);
             _lock = (LmuLockData*)(lockPtr + _lockView.PointerOffset);
             _lastElapsed = double.NaN;
+            _implausibleFrames = 0;
+            IsLayoutIncompatible = false;
             return true;
         }
         catch (Exception ex) when (ex is FileNotFoundException or IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // Jogo fechado, versão sem a interface, ou mapeamento menor que o layout esperado.
+            // Jogo fechado ou versão sem a interface.
             Disconnect();
+            IsLayoutIncompatible = false;
             return false;
         }
     }
@@ -98,7 +141,21 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
         try
         {
             ref var telemetry = ref _memory->Telemetry;
-            if (telemetry.ActiveVehicles == 0 || telemetry.ActiveVehicles > LmuSharedMemory.MaxVehicles)
+            if (!IsPlausible(_memory))
+            {
+                // Contagens fora do limite do SDK indicam campos em outros offsets (layout de outra versão).
+                // Exige vários frames seguidos para não reagir a um frame isolado.
+                if (++_implausibleFrames < ImplausibleFramesLimit)
+                {
+                    return ReadResult.NoNewData;
+                }
+
+                IsLayoutIncompatible = true;
+                return ReadResult.LayoutMismatch;
+            }
+
+            _implausibleFrames = 0;
+            if (telemetry.ActiveVehicles == 0)
             {
                 return ReadResult.NoNewData;
             }
@@ -151,6 +208,22 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     public void Dispose() => Disconnect();
 
+    /// <summary>
+    /// Invariantes do layout, tiradas dos limites documentados no SDK: contagens de carros até o máximo, índice
+    /// do jogador dentro dos carros ativos, fase de jogo de 0 a 9 e <c>mInRealtime</c> booleano. Campos em
+    /// outros offsets quebram alguma delas.
+    /// </summary>
+    private static bool IsPlausible(LmuSharedMemory* memory)
+    {
+        ref var telemetry = ref memory->Telemetry;
+        ref var info = ref memory->Scoring.ScoringInfo;
+        return telemetry.ActiveVehicles <= LmuSharedMemory.MaxVehicles
+            && (uint)info.NumVehicles <= LmuSharedMemory.MaxVehicles
+            && (telemetry.PlayerHasVehicle == 0 || telemetry.ActiveVehicles == 0 || telemetry.PlayerVehicleIdx < telemetry.ActiveVehicles)
+            && info.GamePhase <= MaxGamePhase
+            && info.InRealtime <= 1;
+    }
+
     private bool TryLock()
     {
         ref var busy = ref _lock->Busy;
@@ -187,4 +260,15 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             return null;
         }
     }
+}
+
+/// <summary>Nomes dos objetos de memória compartilhada e eventos do LMU.</summary>
+internal sealed record LmuNames(string Data, string Lock, string LockEvent, string HoldEvent, string DataEvent)
+{
+    public static LmuNames Game { get; } = new(
+        LmuSharedMemory.MapName,
+        LmuSharedMemory.LockMapName,
+        LmuSharedMemory.LockEventName,
+        LmuSharedMemory.HoldEventName,
+        LmuSharedMemory.DataEventName);
 }

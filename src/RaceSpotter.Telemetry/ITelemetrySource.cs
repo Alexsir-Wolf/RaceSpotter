@@ -29,6 +29,12 @@ public interface ITelemetrySource : IDisposable
     /// <summary>Conectada à memória compartilhada do jogo.</summary>
     bool IsConnected { get; }
 
+    /// <summary>
+    /// A última tentativa de conectar ou de ler encontrou o jogo aberto, mas com um layout diferente do esperado
+    /// (RN-23): a fonte não lê os dados e a UI deve avisar o usuário em vez de tratar como "jogo fechado".
+    /// </summary>
+    bool IsLayoutIncompatible { get; }
+
     /// <summary>Tenta conectar. Barato quando o jogo não está aberto; pode ser chamado periodicamente.</summary>
     bool TryConnect();
 

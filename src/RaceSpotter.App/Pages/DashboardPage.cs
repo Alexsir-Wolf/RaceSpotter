@@ -45,11 +45,10 @@ internal sealed class DashboardPage
     public void Refresh()
     {
         var status = _service.Status;
-        _statusDot.Fill = status.Connected ? Palette.Connected : Palette.Idle;
-        _statusText.Text = status.PausedUntil is { } until ? Format("status.paused", until.ToString("t", System.Globalization.CultureInfo.CurrentCulture))
-            : status.Connected ? $"{Format("status.connected", GameName(status.Game))} · {Format("status.rate", status.FramesPerSecond)}"
-            : status.Game != Telemetry.GameId.None ? Format("status.detected", GameName(status.Game))
-            : Get("status.waiting");
+        var incompatible = status.IncompatibleGame != Telemetry.GameId.None;
+        _statusDot.Fill = incompatible ? Palette.Danger : status.Connected ? Palette.Connected : Palette.Idle;
+        _statusText.Text = StatusText.Line(status, GameName, withRate: true);
+        _statusText.Foreground = incompatible ? Palette.Danger : Palette.TextSecondary;
 
         Light(_leftZone, _leftLabel, status.AnnouncedLeft > 0, Palette.Left, Palette.LeftSoft, Palette.LeftText);
         Light(_rightZone, _rightLabel, status.AnnouncedRight > 0, Palette.Right, Palette.RightSoft, Palette.RightText);
