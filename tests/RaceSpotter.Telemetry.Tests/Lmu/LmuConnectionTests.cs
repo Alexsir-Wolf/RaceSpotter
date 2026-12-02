@@ -349,6 +349,51 @@ public sealed class LmuConnectionTests : IDisposable
         Assert.Equal(ReadResult.NewData, source.Read(_frame));
     }
 
+    [Theory]
+    [InlineData("hold")]
+    [InlineData("data")]
+    public void CA_20_so_um_evento_do_jogo_mantem_o_polling_ate_o_outro_aparecer(string primeiro)
+    {
+        CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+        using var source = new LmuTelemetrySource(_names, TimeSpan.Zero);
+        Assert.True(source.TryConnect());
+
+        // O jogo criou só um dos dois eventos: continua em polling, sem esperar num evento ausente.
+        CreateGameEvent(primeiro == "hold" ? _names.HoldEvent : _names.DataEvent);
+        Assert.True(source.WaitForData(TimeSpan.FromMilliseconds(1)));
+        Assert.False(source.UsesGameEvents);
+        Assert.True(source.WaitForData(TimeSpan.FromMilliseconds(1)));
+
+        // O outro aparece: a fonte passa a segui-los na mesma conexão.
+        CreateGameEvent(primeiro == "hold" ? _names.DataEvent : _names.HoldEvent);
+        source.WaitForData(TimeSpan.FromMilliseconds(1));
+
+        Assert.True(source.UsesGameEvents);
+        Assert.True(source.IsConnected);
+    }
+
+    [Theory]
+    [InlineData("hold")]
+    [InlineData("data")]
+    public void Procura_repetida_nao_reabre_os_eventos_ja_abertos(string presente)
+    {
+        CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+        CreateGameEvent(_names.LockEvent);
+        CreateGameEvent(presente == "hold" ? _names.HoldEvent : _names.DataEvent);
+        using var source = new LmuTelemetrySource(_names, TimeSpan.Zero);
+        Assert.True(source.TryConnect());
+        source.WaitForData(TimeSpan.Zero);
+
+        // Falta um evento, então a procura se repete; os já abertos não podem ganhar um handle novo a cada vez.
+        var before = HandleCount();
+        for (var i = 0; i < 500; i++)
+        {
+            source.WaitForData(TimeSpan.Zero);
+        }
+
+        Assert.InRange(HandleCount() - before, -250, 250);
+    }
+
     [Fact]
     public void Eventos_ausentes_sao_procurados_no_maximo_uma_vez_por_intervalo()
     {
@@ -486,6 +531,19 @@ public sealed class LmuConnectionTests : IDisposable
         data.Write(InRealtimeOffset, (byte)1);
         data.Write(GamePhaseOffset, (byte)5);
         data.Write(ElapsedTimeOffset, 0.5);
+    }
+
+    private static int HandleCount()
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.HandleCount;
+    }
+
+    private EventWaitHandle CreateGameEvent(string name)
+    {
+        var handle = new EventWaitHandle(false, EventResetMode.AutoReset, name);
+        _resources.Add(handle);
+        return handle;
     }
 
     private (EventWaitHandle Hold, EventWaitHandle Data) CreateGameEvents()
