@@ -49,14 +49,19 @@ public class StatusTextTests
         Assert.True(status.AwaitingSession);
         Assert.Equal("Jogo aberto, aguardando sessão", StatusText.Line(status, Name, withRate: true));
 
-        // Entrou na pista.
+        // Entrou na pista: três frames no primeiro segundo.
         source.IsAwaitingSession = false;
         source.Reads.Enqueue(ReadResult.NewData);
+        source.Reads.Enqueue(ReadResult.NewData);
+        source.Reads.Enqueue(ReadResult.NewData);
         pump.Step(TimeSpan.FromSeconds(0.1));
+        pump.Step(TimeSpan.FromSeconds(0.6));
+        pump.Step(TimeSpan.FromSeconds(1.2));
 
         status = ServiceStatus.Of(pump, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
         Assert.False(status.AwaitingSession);
-        Assert.StartsWith("Conectado ao LeMansUltimate", StatusText.Line(status, Name, withRate: true));
+        Assert.Equal(3, status.FramesPerSecond);
+        Assert.Equal("Conectado ao LeMansUltimate · 3 Hz", StatusText.Line(status, Name, withRate: true));
     }
 
     [Fact]
@@ -67,7 +72,8 @@ public class StatusTextTests
             [(GameId.LeMansUltimate, source)], _ => true, () => GameId.LeMansUltimate, new SpotterEngine(), _ => { });
         pump.Step(TimeSpan.Zero);
 
-        var status = ServiceStatus.Of(pump, 2, 1, spotterEnabled: false, pausedUntil: null, voicePackName: "Voz", audioError: "erro");
+        var until = new DateTime(2026, 12, 2, 15, 30, 0);
+        var status = ServiceStatus.Of(pump, 2, 1, spotterEnabled: false, pausedUntil: until, voicePackName: "Voz", audioError: "erro");
 
         Assert.Equal(GameId.LeMansUltimate, status.IncompatibleGame);
         Assert.False(status.Connected);
@@ -76,6 +82,7 @@ public class StatusTextTests
         Assert.False(status.SpotterEnabled);
         Assert.Equal("Voz", status.VoicePackName);
         Assert.Equal("erro", status.AudioError);
+        Assert.Equal(until, status.PausedUntil);
     }
 
     [Fact]

@@ -71,7 +71,7 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
         _clock = clock ?? Stopwatch.GetTimestamp;
     }
 
-    /// <inheritdoc cref="LmuTelemetrySource(LmuNames, TimeSpan)"/>
+    /// <inheritdoc cref="LmuTelemetrySource(LmuNames, TimeSpan, Func{long})"/>
     internal LmuTelemetrySource(LmuNames names)
         : this(names, DefaultEventProbeInterval)
     {
