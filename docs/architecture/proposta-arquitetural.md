@@ -214,7 +214,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Interface:** Avalonia 12, com a árvore visual montada em C#, sem XAML e sem bindings por reflexão.
   - **Tray como principal:** mostra o status e tem ligar/desligar, testar voz, silenciar por 10 minutos, abrir as configurações e sair.
   - **Janela de configurações:** Painel com radar ao vivo, Jogos, Spotter, Voz e idioma, Áudio e rádio. É descartada ao fechar.
-  - **Configurações:** em `%APPDATA%\RaceSpotter\settings.json`, com JSON source-gen e gravação atômica 600 ms depois da última mudança.
+  - **Configurações:** em `%APPDATA%\RaceSpotter\settings.json`, com JSON source-gen e gravação atômica 600 ms depois da última mudança. No formato 2 (T-25), as configurações do spotter ficam num perfil por jogo, aplicado quando o jogo conecta (RN-26); o arquivo da 0.1.0 (formato 1) é migrado ao carregar, com os valores dele virando o perfil do LMU.
   - **Textos da UI:** em pt-BR e en, com troca em tempo real.
 - **Justificativa:** o XAML compilado e os bindings dependem de reflexão, o que quebra ou incha o build AOT. Durante a corrida, o usuário não olha a janela.
 - **Alternativas consideradas:**
@@ -437,9 +437,6 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 - **Memória depois de abrir a janela (cerca de 265 MB):**
   - **Quando vira problema:** fere o RNF-04 se o usuário abrir a janela antes de correr.
   - **Como pagar:** liberar a árvore visual e os recursos do Skia ao fechar, e medir partindo só do tray.
-- **Configuração global, sem perfil por jogo (T052):**
-  - **Quando vira problema:** quando houver o segundo jogo, com carros de outro tamanho.
-  - **Como pagar:** guardar perfis por `GameId` no `settings.json`.
 
 ---
 

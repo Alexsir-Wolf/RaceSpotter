@@ -27,7 +27,7 @@ internal sealed class TelemetryPump : IDisposable
     private readonly Func<GameId> _runningGame;
     private readonly SpotterEngine _engine;
     private readonly Action<SpotterCall> _onCall;
-    private readonly Action<bool>? _onConnectionChanged;
+    private readonly Action<bool, GameId>? _onConnectionChanged;
     private readonly TelemetryFrame _frame = new();
 
     private ITelemetrySource? _source;
@@ -46,14 +46,16 @@ internal sealed class TelemetryPump : IDisposable
     /// <param name="runningGame">Jogo aberto agora, consultado só quando os dados param.</param>
     /// <param name="engine">Motor do spotter.</param>
     /// <param name="onCall">Recebe cada aviso do motor.</param>
-    /// <param name="onConnectionChanged">Avisado ao conectar (<c>true</c>) e desconectar (<c>false</c>).</param>
+    /// <param name="onConnectionChanged">
+    /// Avisado ao conectar (<c>true</c>, com o jogo conectado) e ao desconectar (<c>false</c>, com <see cref="GameId.None"/>).
+    /// </param>
     public TelemetryPump(
         IReadOnlyList<(GameId Game, ITelemetrySource Source)> sources,
         Func<GameId, bool> isEnabled,
         Func<GameId> runningGame,
         SpotterEngine engine,
         Action<SpotterCall> onCall,
-        Action<bool>? onConnectionChanged = null)
+        Action<bool, GameId>? onConnectionChanged = null)
     {
         _sources = sources;
         _isEnabled = isEnabled;
@@ -107,7 +109,7 @@ internal sealed class TelemetryPump : IDisposable
             _game = source.Game;
             _lastData = now;
             _engine.Reset();
-            _onConnectionChanged?.Invoke(true);
+            _onConnectionChanged?.Invoke(true, _game);
         }
 
         if (!_isEnabled(_source.Game))
@@ -212,6 +214,6 @@ internal sealed class TelemetryPump : IDisposable
         _game = GameId.None;
         _awaitingSession = false;
         _engine.Reset();
-        _onConnectionChanged?.Invoke(false);
+        _onConnectionChanged?.Invoke(false, GameId.None);
     }
 }

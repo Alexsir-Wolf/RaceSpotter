@@ -28,7 +28,7 @@
 |---|---|
 | Código (`src/RaceSpotter.App`) | Telas, elementos, estados implementados, navegação e textos (`UiText`) |
 | Capturas (`docs/images`) | Layout das páginas Painel, Spotter, Voz e Áudio |
-| PRD-001 | Estados ainda não implementados: perfis |
+| PRD-001 | Todos os estados derivados do PRD implementados |
 | Arquitetura | Stack, tray primeiro, janela descartada ao fechar |
 
 ---
@@ -182,15 +182,15 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | RN-08 | Interruptor "Ignorar carros no pit lane" |
 | RN-10 | "Dimensões do carro": comprimento de 3,5 a 6 m e largura de 1,5 a 2,3 m |
 | RN-25 | As mudanças valem na hora. "Restaurar padrão" volta aos valores de fábrica |
-| RN-26 | Perfil por jogo: não implementado |
+| RN-26 | Cartão "Perfil do jogo" no topo: seletor com LMU, AMS2, ACC e iRacing. A página edita o perfil do jogo escolhido; o do jogo conectado é aplicado sozinho |
 
 **Estados:**
 
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Padrão | `UI-04.default` | Sempre | Cartões Tempos, Comportamento e Dimensões, em duas colunas | Código e captura |
-| Restaurado | `UI-04.restaurado` | Depois de "Restaurar padrão" | A página remontada com os valores padrão | Código |
-| Perfil por jogo | `UI-04.perfil` | Mais de um jogo com perfil | Seletor ou indicação do perfil em edição | **Derivado do PRD (CA-29), não implementado. Depende da questão em aberto do PLAN-001** |
+| Restaurado | `UI-04.restaurado` | Depois de "Restaurar padrão" | O perfil do jogo escolhido volta aos valores de fábrica, e a página é remontada | Código |
+| Perfil por jogo | `UI-04.perfil` | Sempre | Seletor "Perfil do jogo", aberto no jogo conectado (ou no LMU, sem jogo). Abaixo, "Este é o jogo conectado: as mudanças valem na hora." ou a dica de que cada jogo tem o próprio perfil | Código (T-25) |
 
 **Observações:** o rótulo diz "ainda aí", mas a frase falada é "Segura!" (ver a lacuna 5).
 
@@ -296,7 +296,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-23 | UI-01.layoutIncompativel, UI-02.layoutIncompativel | ✅ Coberta |
 | RN-24 | UI-01, UI-02 | ✅ Coberta |
 | RN-25 | UI-04, UI-06 | ✅ Coberta |
-| RN-26 | UI-04.perfil | ❌ Não implementado |
+| RN-26 | UI-04.perfil | ✅ Coberta (T-25) |
 | RN-27 | UI-05 | ✅ Coberta |
 | RN-28 | UI-01.atualizacao | ✅ Coberta |
 | RN-29 | UI-06, UI-06.dispositivo, UI-06.dispositivoRemovido | ✅ Coberta (T-19) |
@@ -320,7 +320,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-26 | UI-05 | ✅ Coberto |
 | CA-27 | UI-01.atualizacao | ✅ Coberto |
 | CA-28 | UI-06 | ✅ Coberto |
-| CA-29 | UI-04.perfil | ❌ Não implementado (T-25) |
+| CA-29 | UI-04.perfil | ✅ Coberto (T-25) |
 | CA-30 | UI-06.dispositivo | ✅ Coberto (T-19) |
 | CA-31, CA-32 | — | ⚠️ Medição e instalação, sem tela |
 
@@ -332,7 +332,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 |---|---|---|---|
 | 1 | Estados `.aguardandoSessao`, `.layoutIncompativel`, `.perfil`, `.dispositivo` e `.dispositivoRemovido` só derivados do PRD, sem design | A implementação pode divergir do design aprovado | Seguir o padrão visual atual (status com ponto, faixa de aviso como `.erroAudio`) ou desenhar antes |
 | 2 | CA-15 (pacote inválido) sem estado na tela | O usuário não sabe por que um pacote não aparece | Criar `UI-05.pacoteInvalido` ou aceitar que só fica no log |
-| 3 | A escolha de perfil por jogo depende da questão em aberto do PLAN-001 (automático ou manual) | Define se UI-04 ganha um seletor | Responder antes da T-25 |
+| 3 | ~~A escolha de perfil por jogo depende da questão em aberto do PLAN-001~~ | — | Respondida: automático, com seletor do perfil em edição (T-25) |
 | 4 | "Iniciar com o Windows" (UI-03) não tem RN no PRD | Funcionalidade existente sem rastreio | Adicionar uma RN ao PRD-001 ou aceitar como conveniência |
 | 5 | O rótulo diz "ainda aí", mas a frase falada é "Segura!" | Texto da UI desalinhado com a voz | Trocar o rótulo para "Repetir 'Segura!' a cada" |
 | 6 | O histórico (UI-02) descreve só os avisos de esquerda e direita; os de oval aparecem como esquerda e direita | Pequena divergência no modo oval | Aceitar ou mostrar "por dentro" e "por fora" no modo oval |
