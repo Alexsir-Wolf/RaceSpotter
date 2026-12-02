@@ -14,7 +14,7 @@ namespace RaceSpotter.App;
 /// <para>A coleta compactadora pausa as threads por alguns milissegundos. Ela roda uma vez, alguns segundos depois de
 /// fechar a janela, com o usuário saindo da tela de configuração; nunca no caminho crítico (ADR-002).</para>
 /// </remarks>
-internal static partial class MemoryTrim
+internal static class MemoryTrim
 {
     private static readonly TimeSpan Delay = TimeSpan.FromSeconds(3);
     private static DispatcherTimer? _pending;
@@ -58,8 +58,8 @@ internal static partial class MemoryTrim
         Trace.TraceInformation($"Memória depois de fechar a janela: {workingSetBefore / (1024 * 1024)} MB → {after.WorkingSet64 / (1024 * 1024)} MB (working set).");
     }
 
-    // Só tipos blittable, sem marshalling: o gerador não precisa de código unsafe no projeto. Retorno BOOL (0 = falha),
-    // ignorado: se o Windows recusar, a memória só não sai do working set.
-    [LibraryImport("kernel32.dll")]
-    private static partial int SetProcessWorkingSetSizeEx(nint process, nint minimum, nint maximum, uint flags);
+    // DllImport com tipos blittable (o LibraryImport gera código unsafe, que o projeto do app não habilita). Retorno
+    // BOOL (0 = falha), ignorado: se o Windows recusar, a memória só não sai do working set.
+    [DllImport("kernel32.dll")]
+    private static extern int SetProcessWorkingSetSizeEx(nint process, nint minimum, nint maximum, uint flags);
 }
