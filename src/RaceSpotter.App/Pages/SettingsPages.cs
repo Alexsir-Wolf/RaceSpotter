@@ -54,51 +54,61 @@ internal static class SettingsPages
         return Page(Get("games.title"), Get("games.subtitle"), grid, startup);
     }
 
-    public static Control Spotter(SettingsController settings, Action rebuild)
+    /// <summary>Jogos com perfil próprio na página Spotter (RN-26), na ordem do seletor.</summary>
+    private static readonly GameId[] ProfileGames = [GameId.LeMansUltimate, GameId.Automobilista2, GameId.AssettoCorsaCompetizione, GameId.IRacing];
+
+    /// <summary>
+    /// Página Spotter: edita o perfil do jogo escolhido no seletor (UI-04.perfil). O perfil do jogo conectado é aplicado
+    /// sozinho (RN-26).
+    /// </summary>
+    public static Control Spotter(SettingsController settings, SpotterService service, GameId game, Action<GameId> select)
     {
-        var s = settings.Current;
+        var s = settings.Current.ProfileFor(game);
+        void Set(Func<SpotterProfile, SpotterProfile> change) =>
+            settings.Update(x => x.WithProfile(game, change(x.ProfileFor(game))));
+
+        var games = new ComboBox { ItemsSource = ProfileGames.Select(GameName).ToList(), MinWidth = 260, SelectedIndex = Math.Max(0, Array.IndexOf(ProfileGames, game)) };
+        games.SelectionChanged += (_, _) =>
+        {
+            var chosen = ProfileGames[Math.Max(0, games.SelectedIndex)];
+            if (chosen != game)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => select(chosen));
+            }
+        };
+        var profileRow = new StackPanel { Spacing = 6 };
+        profileRow.Children.Add(Hint(Get("spotterPage.profile")));
+        profileRow.Children.Add(games);
+        profileRow.Children.Add(Hint(service.ActiveProfileGame == game ? Get("spotterPage.profileActive") : Get("spotterPage.profileHint")));
+
         var timing = Card(
             Get("spotterPage.timing"),
-            SliderRow(Get("spotterPage.stillThere"), 1, 8, 0.5, s.StillThereSeconds, Seconds, v => settings.Update(x => x with { StillThereSeconds = v })),
-            SliderRow(Get("spotterPage.clearDelay"), 0, 1000, 50, s.ClearDelayMs, Ms, v => settings.Update(x => x with { ClearDelayMs = (int)v })),
-            SliderRow(Get("spotterPage.ovalClearDelay"), 0, 1500, 50, s.OvalClearDelayMs, Ms, v => settings.Update(x => x with { OvalClearDelayMs = (int)v })),
-            SliderRow(Get("spotterPage.confirm"), 0, 300, 10, s.OverlapConfirmMs, Ms, v => settings.Update(x => x with { OverlapConfirmMs = (int)v })),
-            SliderRow(Get("spotterPage.minSpeed"), 0, 100, 2, s.MinSpeedKmh, Kmh, v => settings.Update(x => x with { MinSpeedKmh = (int)v })));
+            SliderRow(Get("spotterPage.stillThere"), 1, 8, 0.5, s.StillThereSeconds, Seconds, v => Set(x => x with { StillThereSeconds = v })),
+            SliderRow(Get("spotterPage.clearDelay"), 0, 1000, 50, s.ClearDelayMs, Ms, v => Set(x => x with { ClearDelayMs = (int)v })),
+            SliderRow(Get("spotterPage.ovalClearDelay"), 0, 1500, 50, s.OvalClearDelayMs, Ms, v => Set(x => x with { OvalClearDelayMs = (int)v })),
+            SliderRow(Get("spotterPage.confirm"), 0, 300, 10, s.OverlapConfirmMs, Ms, v => Set(x => x with { OverlapConfirmMs = (int)v })),
+            SliderRow(Get("spotterPage.minSpeed"), 0, 100, 2, s.MinSpeedKmh, Kmh, v => Set(x => x with { MinSpeedKmh = (int)v })));
 
         var behavior = Card(
             Get("spotterPage.behavior"),
-            ToggleRow(Get("spotterPage.threeWide"), Get("spotterPage.threeWideHint"), s.ThreeWideCalls, v => settings.Update(x => x with { ThreeWideCalls = v })),
+            ToggleRow(Get("spotterPage.threeWide"), Get("spotterPage.threeWideHint"), s.ThreeWideCalls, v => Set(x => x with { ThreeWideCalls = v })),
             Divider(),
-            ToggleRow(Get("spotterPage.oval"), Get("spotterPage.ovalHint"), s.OvalMode, v => settings.Update(x => x with { OvalMode = v })),
+            ToggleRow(Get("spotterPage.oval"), Get("spotterPage.ovalHint"), s.OvalMode, v => Set(x => x with { OvalMode = v })),
             Divider(),
-            ToggleRow(Get("spotterPage.insideLeft"), Get("spotterPage.insideLeftHint"), s.OvalInsideIsLeft, v => settings.Update(x => x with { OvalInsideIsLeft = v })),
+            ToggleRow(Get("spotterPage.insideLeft"), Get("spotterPage.insideLeftHint"), s.OvalInsideIsLeft, v => Set(x => x with { OvalInsideIsLeft = v })),
             Divider(),
-            ToggleRow(Get("spotterPage.pitCars"), null, s.IgnoreCarsInPit, v => settings.Update(x => x with { IgnoreCarsInPit = v })));
+            ToggleRow(Get("spotterPage.pitCars"), null, s.IgnoreCarsInPit, v => Set(x => x with { IgnoreCarsInPit = v })));
 
         var dimensions = Card(
             Get("spotterPage.dimensions"),
             Hint(Get("spotterPage.dimensionsHint")),
-            SliderRow(Get("spotterPage.length"), 3.5, 6, 0.1, s.CarLength, Meters, v => settings.Update(x => x with { CarLength = Math.Round(v, 1) })),
-            SliderRow(Get("spotterPage.width"), 1.5, 2.3, 0.05, s.CarWidth, Meters, v => settings.Update(x => x with { CarWidth = Math.Round(v, 2) })));
+            SliderRow(Get("spotterPage.length"), 3.5, 6, 0.1, s.CarLength, Meters, v => Set(x => x with { CarLength = Math.Round(v, 1) })),
+            SliderRow(Get("spotterPage.width"), 1.5, 2.3, 0.05, s.CarWidth, Meters, v => Set(x => x with { CarWidth = Math.Round(v, 2) })));
 
         var reset = SecondaryButton(Get("spotterPage.reset"), () =>
         {
-            var defaults = new AppSettings();
-            settings.Update(x => x with
-            {
-                StillThereSeconds = defaults.StillThereSeconds,
-                ClearDelayMs = defaults.ClearDelayMs,
-                OvalClearDelayMs = defaults.OvalClearDelayMs,
-                OverlapConfirmMs = defaults.OverlapConfirmMs,
-                MinSpeedKmh = defaults.MinSpeedKmh,
-                ThreeWideCalls = defaults.ThreeWideCalls,
-                OvalMode = defaults.OvalMode,
-                OvalInsideIsLeft = defaults.OvalInsideIsLeft,
-                IgnoreCarsInPit = defaults.IgnoreCarsInPit,
-                CarLength = defaults.CarLength,
-                CarWidth = defaults.CarWidth,
-            });
-            rebuild();
+            settings.Update(x => x.WithProfile(game, new SpotterProfile()));
+            select(game);
         });
         reset.HorizontalAlignment = HorizontalAlignment.Right;
 
@@ -110,7 +120,7 @@ internal static class SettingsPages
         Grid.SetColumn(right, 1);
         columns.Children.Add(right);
 
-        return Page(Get("nav.spotter"), Get("spotterPage.subtitle"), columns, reset);
+        return Page(Get("nav.spotter"), Get("spotterPage.subtitle"), Card(null, profileRow), columns, reset);
     }
 
     public static Control Voice(SettingsController settings, SpotterService service, Action rebuild)

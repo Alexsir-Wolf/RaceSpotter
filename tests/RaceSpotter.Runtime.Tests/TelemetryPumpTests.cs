@@ -14,7 +14,7 @@ public sealed class TelemetryPumpTests : IDisposable
     private bool _enabled = true;
     private GameId _running = GameId.LeMansUltimate;
 
-    private readonly List<bool> _connectionChanges = [];
+    private readonly List<(bool Connected, GameId Game)> _connectionChanges = [];
 
     public TelemetryPumpTests()
     {
@@ -24,7 +24,7 @@ public sealed class TelemetryPumpTests : IDisposable
             () => _running,
             new SpotterEngine(),
             _calls.Add,
-            _connectionChanges.Add);
+            (connected, game) => _connectionChanges.Add((connected, game)));
     }
 
     public void Dispose() => _pump.Dispose();
@@ -239,7 +239,7 @@ public sealed class TelemetryPumpTests : IDisposable
         _enabled = false;
         _pump.Step(At(0.1));
 
-        Assert.Equal([true, false], _connectionChanges);
+        Assert.Equal([(true, GameId.LeMansUltimate), (false, GameId.None)], _connectionChanges);
     }
 
     [Fact]

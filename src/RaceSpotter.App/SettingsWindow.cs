@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using RaceSpotter.App.Pages;
 using RaceSpotter.App.Ui;
 using RaceSpotter.Runtime;
+using RaceSpotter.Telemetry;
 using static RaceSpotter.Localization.UiText;
 
 namespace RaceSpotter.App;
@@ -25,11 +26,15 @@ internal sealed class SettingsWindow : Window
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private DashboardPage? _dashboard;
     private int _section;
+    private GameId _profileGame;
 
     public SettingsWindow(SpotterService service, SettingsController settings, int section = 0)
     {
         _service = service;
         _settings = settings;
+
+        // Começa no perfil do jogo conectado; sem jogo, no do LMU (RN-26).
+        _profileGame = service.ActiveProfileGame is GameId.None ? GameId.LeMansUltimate : service.ActiveProfileGame;
 
         Title = "RaceSpotter";
         Width = 1180;
@@ -129,7 +134,11 @@ internal sealed class SettingsWindow : Window
         {
             0 => (_dashboard = new DashboardPage(_service, _settings)).View,
             1 => SettingsPages.Games(_settings),
-            2 => SettingsPages.Spotter(_settings, () => Show(2)),
+            2 => SettingsPages.Spotter(_settings, _service, _profileGame, game =>
+            {
+                _profileGame = game;
+                Show(2);
+            }),
             3 => SettingsPages.Voice(_settings, _service, () => Show(3)),
             _ => SettingsPages.Audio(_settings, _service, () => Show(4)),
         };
