@@ -8,7 +8,7 @@ namespace RaceSpotter.Runtime.Tests;
 /// <summary>Conexão, leitura e aviso de layout incompatível no loop de telemetria (RN-20, RN-21, RN-23).</summary>
 public sealed class TelemetryPumpTests : IDisposable
 {
-    private readonly FakeSource _source = new();
+    private readonly FakeTelemetrySource _source = new();
     private readonly List<SpotterCall> _calls = [];
     private readonly TelemetryPump _pump;
     private bool _enabled = true;
@@ -312,51 +312,5 @@ public sealed class TelemetryPumpTests : IDisposable
         _pump.Step(At(5.1));
 
         Assert.False(_pump.Connected);
-    }
-
-    private sealed class FakeSource : ITelemetrySource
-    {
-        public Queue<ReadResult> Reads { get; } = new();
-
-        public bool ConnectResult { get; set; } = true;
-
-        public int ConnectAttempts { get; private set; }
-
-        public int Disconnects { get; private set; }
-
-        public int ReadCount { get; private set; }
-
-        public GameId Game => GameId.LeMansUltimate;
-
-        public bool IsConnected { get; private set; }
-
-        public bool IsLayoutIncompatible { get; set; }
-
-        public bool IsAwaitingSession { get; set; }
-
-        public bool TryConnect()
-        {
-            ConnectAttempts++;
-            IsConnected = ConnectResult;
-            return ConnectResult;
-        }
-
-        public bool WaitForData(TimeSpan timeout) => true;
-
-        public ReadResult Read(TelemetryFrame frame)
-        {
-            ReadCount++;
-            return Reads.Count > 0 ? Reads.Dequeue() : ReadResult.NoNewData;
-        }
-
-        public void Disconnect()
-        {
-            Disconnects++;
-            IsConnected = false;
-        }
-
-        public void Dispose()
-        {
-        }
     }
 }

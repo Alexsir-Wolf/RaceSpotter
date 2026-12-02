@@ -52,6 +52,7 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     private double _lastElapsed = double.NaN;
     private int _implausibleFrames;
     private readonly long _eventProbeTicks;
+    private readonly Func<long> _clock;
     private long _nextEventProbe;
 
     public LmuTelemetrySource()
@@ -59,11 +60,15 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
     {
     }
 
-    /// <summary>Nomes alternativos dos objetos do jogo e intervalo de procura dos eventos, para testes.</summary>
-    internal LmuTelemetrySource(LmuNames names, TimeSpan eventProbeInterval)
+    /// <summary>
+    /// Nomes alternativos dos objetos do jogo, intervalo de procura dos eventos e relógio (em ticks do
+    /// <see cref="Stopwatch"/>), para testes.
+    /// </summary>
+    internal LmuTelemetrySource(LmuNames names, TimeSpan eventProbeInterval, Func<long>? clock = null)
     {
         _names = names;
         _eventProbeTicks = (long)(eventProbeInterval.TotalSeconds * Stopwatch.Frequency);
+        _clock = clock ?? Stopwatch.GetTimestamp;
     }
 
     /// <inheritdoc cref="LmuTelemetrySource(LmuNames, TimeSpan)"/>
@@ -109,7 +114,7 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
             _lockMap = MemoryMappedFile.OpenExisting(_names.Lock, MemoryMappedFileRights.ReadWrite);
             _lockView = _lockMap.CreateViewAccessor(0, Unsafe.SizeOf<LmuLockData>(), MemoryMappedFileAccess.ReadWrite);
             OpenEvents();
-            _nextEventProbe = Stopwatch.GetTimestamp() + _eventProbeTicks;
+            _nextEventProbe = _clock() + _eventProbeTicks;
 
             byte* data = null;
             _dataView.SafeMemoryMappedViewHandle.AcquirePointer(ref data);
@@ -134,10 +139,12 @@ public sealed unsafe class LmuTelemetrySource : ITelemetrySource
 
     public bool WaitForData(TimeSpan timeout)
     {
-        if (!UsesGameEvents && IsConnected && Stopwatch.GetTimestamp() >= _nextEventProbe)
+        if (!UsesGameEvents && IsConnected && _clock() >= _nextEventProbe)
         {
             // No menu o jogo ainda não criou os eventos: quando aparecerem, passa a usá-los sem reconectar (RN-31).
-            _nextEventProbe = Stopwatch.GetTimestamp() + _eventProbeTicks;
+            // Exceção registrada ao ADR-002: cada procura sem sucesso aloca ~96 B (o SafeWaitHandle do P/Invoke),
+            // no máximo uma vez por intervalo e só enquanto os eventos não existem. Com eventos, a espera não aloca.
+            _nextEventProbe = _clock() + _eventProbeTicks;
             OpenEvents();
         }
 

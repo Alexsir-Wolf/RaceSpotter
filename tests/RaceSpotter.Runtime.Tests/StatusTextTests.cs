@@ -1,3 +1,4 @@
+using RaceSpotter.Core.Spotter;
 using RaceSpotter.Localization;
 using RaceSpotter.Runtime;
 using RaceSpotter.Telemetry;
@@ -31,6 +32,61 @@ public class StatusTextTests
 
         Assert.Equal("Jogo aberto, aguardando sessão", StatusText.Line(status, Name, withRate: true));
         Assert.Equal("Jogo aberto, aguardando sessão", StatusText.Line(status, Name, withRate: false));
+    }
+
+    [Fact]
+    public void CA_20_status_do_servico_leva_o_aguardando_sessao_do_loop_ate_o_texto()
+    {
+        var source = new FakeTelemetrySource { IsAwaitingSession = true };
+        using var pump = new TelemetryPump(
+            [(GameId.LeMansUltimate, source)], _ => true, () => GameId.LeMansUltimate, new SpotterEngine(), _ => { });
+        pump.Step(TimeSpan.Zero);
+
+        var status = ServiceStatus.Of(pump, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
+
+        Assert.True(status.Connected);
+        Assert.Equal(GameId.LeMansUltimate, status.Game);
+        Assert.True(status.AwaitingSession);
+        Assert.Equal("Jogo aberto, aguardando sessão", StatusText.Line(status, Name, withRate: true));
+
+        // Entrou na pista.
+        source.IsAwaitingSession = false;
+        source.Reads.Enqueue(ReadResult.NewData);
+        pump.Step(TimeSpan.FromSeconds(0.1));
+
+        status = ServiceStatus.Of(pump, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
+        Assert.False(status.AwaitingSession);
+        Assert.StartsWith("Conectado ao LeMansUltimate", StatusText.Line(status, Name, withRate: true));
+    }
+
+    [Fact]
+    public void Status_do_servico_leva_o_aviso_de_layout_do_loop()
+    {
+        var source = new FakeTelemetrySource { ConnectResult = false, IsLayoutIncompatible = true };
+        using var pump = new TelemetryPump(
+            [(GameId.LeMansUltimate, source)], _ => true, () => GameId.LeMansUltimate, new SpotterEngine(), _ => { });
+        pump.Step(TimeSpan.Zero);
+
+        var status = ServiceStatus.Of(pump, 2, 1, spotterEnabled: false, pausedUntil: null, voicePackName: "Voz", audioError: "erro");
+
+        Assert.Equal(GameId.LeMansUltimate, status.IncompatibleGame);
+        Assert.False(status.Connected);
+        Assert.Equal(2, status.AnnouncedLeft);
+        Assert.Equal(1, status.AnnouncedRight);
+        Assert.False(status.SpotterEnabled);
+        Assert.Equal("Voz", status.VoicePackName);
+        Assert.Equal("erro", status.AudioError);
+    }
+
+    [Fact]
+    public void Status_do_servico_parado_aguarda_um_jogo()
+    {
+        var status = ServiceStatus.Of(null, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
+
+        Assert.False(status.Connected);
+        Assert.False(status.AwaitingSession);
+        Assert.Equal(GameId.None, status.IncompatibleGame);
+        Assert.Equal("Aguardando um jogo", StatusText.Line(status, Name, withRate: true));
     }
 
     [Fact]

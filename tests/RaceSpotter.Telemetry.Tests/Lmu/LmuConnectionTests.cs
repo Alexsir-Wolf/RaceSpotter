@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
@@ -324,13 +325,18 @@ public sealed class LmuConnectionTests : IDisposable
         // No menu: sem eventos, a espera é polling.
         Assert.True(source.WaitForData(TimeSpan.FromMilliseconds(1)));
         Assert.False(source.UsesGameEvents);
+        Assert.Equal(ReadResult.NoNewData, source.Read(_frame));
+        Assert.True(source.IsAwaitingSession);
 
-        // Entrou na pista: o jogo cria os eventos.
+        // O jogo cria os eventos.
         var (hold, dataEvent) = CreateGameEvents();
         source.WaitForData(TimeSpan.FromMilliseconds(1));
 
         Assert.True(source.UsesGameEvents);
         Assert.True(source.IsConnected);
+
+        // Sem reconectar: o estado lido antes continua (uma reconexão o apagaria).
+        Assert.True(source.IsAwaitingSession);
 
         // A espera segue os eventos: sem sinal, expira; com os dois sinais, volta na hora.
         Assert.False(source.WaitForData(TimeSpan.FromMilliseconds(20)));
@@ -360,19 +366,48 @@ public sealed class LmuConnectionTests : IDisposable
     public void Procura_dos_eventos_espera_o_intervalo_depois_de_cada_tentativa()
     {
         CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
-        using var source = new LmuTelemetrySource(_names, TimeSpan.FromMilliseconds(300));
+        var interval = TimeSpan.FromSeconds(1);
+        var ticks = (long)(interval.TotalSeconds * Stopwatch.Frequency);
+        long now = 0;
+        using var source = new LmuTelemetrySource(_names, interval, () => now);
         Assert.True(source.TryConnect());
 
         // Passou o intervalo: procura e não acha.
-        Thread.Sleep(400);
+        now = ticks;
         source.WaitForData(TimeSpan.FromMilliseconds(1));
         Assert.False(source.UsesGameEvents);
 
         // Os eventos aparecem logo depois: só são procurados de novo no próximo intervalo.
         CreateGameEvents();
+        now = (2 * ticks) - 1;
         source.WaitForData(TimeSpan.FromMilliseconds(1));
-
         Assert.False(source.UsesGameEvents);
+
+        now = 2 * ticks;
+        source.WaitForData(TimeSpan.FromMilliseconds(1));
+        Assert.True(source.UsesGameEvents);
+    }
+
+    [Fact]
+    public void Espera_com_os_eventos_do_jogo_nao_aloca_memoria()
+    {
+        CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+        var (hold, data) = CreateGameEvents();
+        using var source = new LmuTelemetrySource(_names, TimeSpan.Zero);
+        Assert.True(source.TryConnect());
+        hold.Set();
+        data.Set();
+        source.WaitForData(TimeSpan.FromSeconds(1));
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var n = 0; n < 200; n++)
+        {
+            hold.Set();
+            data.Set();
+            source.WaitForData(TimeSpan.FromSeconds(1));
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
     }
 
     [Fact]

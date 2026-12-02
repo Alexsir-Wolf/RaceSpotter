@@ -124,7 +124,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Sem pacote | `UI-02.semPacote` | Nenhum `.rspack` carregado | "Nenhum pacote de voz instalado" | Código |
 | Erro de áudio | `UI-02.erroAudio` | A saída WASAPI falhou | Faixa vermelha "Sem saída de áudio: {erro}" | Código |
 | Sem histórico | `UI-02.semHistorico` | Nenhum aviso ainda | "Nenhum aviso ainda." | Código |
-| Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | "Jogo aberto, aguardando sessão", sem "0 Hz", ponto cinza | Código (T-14) |
+| Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | Linha de status "Jogo aberto, aguardando sessão", sem "0 Hz", e ponto cinza. O cartão "Desempenho" continua mostrando a frequência, como em "Aguardando um jogo" | Código (T-14) |
 | Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou dados do layout não batem | Ponto e texto vermelhos: "Le Mans Ultimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter." O tray mostra o mesmo texto | Código (T-13) |
 
 **Elementos principais:**
