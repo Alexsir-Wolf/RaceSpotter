@@ -88,12 +88,23 @@ public class StatusTextTests
     [Fact]
     public void Status_do_servico_parado_aguarda_um_jogo()
     {
-        var status = ServiceStatus.Of(null, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
+        var until = new DateTime(2026, 12, 2, 16, 0, 0);
+        var status = ServiceStatus.Of(null, 2, 1, spotterEnabled: false, pausedUntil: until, voicePackName: "Voz", audioError: "erro");
 
+        Assert.Equal(GameId.None, status.Game);
         Assert.False(status.Connected);
+        Assert.Equal(0, status.FramesPerSecond);
         Assert.False(status.AwaitingSession);
         Assert.Equal(GameId.None, status.IncompatibleGame);
-        Assert.Equal("Aguardando um jogo", StatusText.Line(status, Name, withRate: true));
+        Assert.Equal(2, status.AnnouncedLeft);
+        Assert.Equal(1, status.AnnouncedRight);
+        Assert.False(status.SpotterEnabled);
+        Assert.Equal(until, status.PausedUntil);
+        Assert.Equal("Voz", status.VoicePackName);
+        Assert.Equal("erro", status.AudioError);
+
+        var idle = ServiceStatus.Of(null, 0, 0, spotterEnabled: true, pausedUntil: null, voicePackName: null, audioError: null);
+        Assert.Equal("Aguardando um jogo", StatusText.Line(idle, Name, withRate: true));
     }
 
     [Fact]

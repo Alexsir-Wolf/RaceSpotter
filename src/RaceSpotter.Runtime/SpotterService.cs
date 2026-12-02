@@ -38,20 +38,18 @@ public sealed record ServiceStatus(
         bool spotterEnabled,
         DateTime? pausedUntil,
         string? voicePackName,
-        string? audioError) => pump is null
-        ? new(GameId.None, false, 0, announcedLeft, announcedRight, spotterEnabled, pausedUntil, voicePackName, audioError, GameId.None, false)
-        : new(
-            pump.Game,
-            pump.Connected,
-            pump.FramesPerSecond,
-            announcedLeft,
-            announcedRight,
-            spotterEnabled,
-            pausedUntil,
-            voicePackName,
-            audioError,
-            pump.IncompatibleGame,
-            pump.AwaitingSession);
+        string? audioError) => new(
+        pump?.Game ?? GameId.None,
+        pump?.Connected ?? false,
+        pump?.FramesPerSecond ?? 0,
+        announcedLeft,
+        announcedRight,
+        spotterEnabled,
+        pausedUntil,
+        voicePackName,
+        audioError,
+        pump?.IncompatibleGame ?? GameId.None,
+        pump?.AwaitingSession ?? false);
 }
 
 /// <summary>
