@@ -164,7 +164,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Contrato:** a interface `ITelemetrySource` (`TryConnect`, esperar dado novo, `Read(ref TelemetryFrame)`), com um adaptador por jogo em `Telemetry/Games/<Jogo>`.
   - **Layouts:** reimplementados em C# a partir dos SDKs oficiais, com fonte e licença documentadas em `docs/telemetry/<jogo>.md`.
   - **Detecção:** o `GameDetector` tenta conectar a 1 Hz.
-  - **Saída comum:** o adaptador normaliza tudo para `CarSample` (id, X/Z, rumo, velocidade, pit) e `FrameStatus` (fora de sessão, formação, replay).
+  - **Saída comum:** o adaptador normaliza tudo para `CarSample` (id, X/Z, rumo, velocidade, pit) e `FrameStatus` (fora de sessão, formação, replay). Sem nenhum frame, como no menu do jogo, o estado vem da própria fonte (`ITelemetrySource.IsAwaitingSession`).
 - **Justificativa:**
   - é a única fonte de tempo real que os jogos oferecem (seção 4);
   - o adaptador isola o que muda com cada update do jogo (3.3);

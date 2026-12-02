@@ -119,7 +119,7 @@ flowchart LR
 ### 7.3. Desvios e erros
 
 - **Jogo fechado durante a sessão:** volta a "Aguardando um jogo" em até ~5 s (RN-21, CA-19).
-- **Jogo no menu ou carregando:** silêncio. Hoje o Painel mostra "Conectado" a 0 Hz, o que já está no backlog (RN-22, CA-20).
+- **Jogo no menu ou carregando:** silêncio, e o status mostra "Jogo aberto, aguardando sessão" (RN-22, CA-20).
 - **Layout da telemetria incompatível:** avisa o usuário em vez de ler dado errado (RN-23, CA-21).
 - **Frase ausente no pacote:** usa a reserva e registra a falta (RN-14, CA-14).
 - **Pacote inválido ou ausente:** usa o pacote padrão do idioma (RN-15, CA-15).

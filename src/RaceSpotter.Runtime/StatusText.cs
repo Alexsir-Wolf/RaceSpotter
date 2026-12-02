@@ -7,7 +7,8 @@ namespace RaceSpotter.Runtime;
 public static class StatusText
 {
     /// <summary>
-    /// Texto do status atual. A ordem de prioridade é: layout incompatível, silenciado, conectado e aguardando.
+    /// Texto do status atual. A ordem de prioridade é: layout incompatível, silenciado, aguardando sessão,
+    /// conectado e aguardando um jogo.
     /// </summary>
     /// <param name="status">Estado do serviço.</param>
     /// <param name="gameName">Nome de exibição de cada jogo.</param>
@@ -25,6 +26,12 @@ public static class StatusText
         if (status.PausedUntil is { } until)
         {
             return UiText.Format("status.paused", until.ToString("t", System.Globalization.CultureInfo.CurrentCulture));
+        }
+
+        if (status.Connected && status.AwaitingSession)
+        {
+            // Jogo no menu: sem frequência, porque 0 Hz pareceria falha (RN-22).
+            return UiText.Get("status.awaitingSession");
         }
 
         if (status.Connected)

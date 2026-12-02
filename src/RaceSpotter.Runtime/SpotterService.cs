@@ -25,7 +25,32 @@ public sealed record ServiceStatus(
     DateTime? PausedUntil,
     string? VoicePackName,
     string? AudioError,
-    GameId IncompatibleGame = GameId.None);
+    GameId IncompatibleGame,
+    bool AwaitingSession)
+{
+    /// <summary>
+    /// Monta o estado a partir do loop de telemetria (ou sem ele, com o serviço parado) e dos demais campos.
+    /// </summary>
+    internal static ServiceStatus Of(
+        TelemetryPump? pump,
+        int announcedLeft,
+        int announcedRight,
+        bool spotterEnabled,
+        DateTime? pausedUntil,
+        string? voicePackName,
+        string? audioError) => new(
+        pump?.Game ?? GameId.None,
+        pump?.Connected ?? false,
+        pump?.FramesPerSecond ?? 0,
+        announcedLeft,
+        announcedRight,
+        spotterEnabled,
+        pausedUntil,
+        voicePackName,
+        audioError,
+        pump?.IncompatibleGame ?? GameId.None,
+        pump?.AwaitingSession ?? false);
+}
 
 /// <summary>
 /// Pipeline em tempo real (T054): detecta o jogo, lê a telemetria numa thread própria, roda o motor e entrega
@@ -68,21 +93,14 @@ public sealed class SpotterService : IDisposable
     /// <summary>Os pacotes terminaram de carregar (disparado numa thread de segundo plano).</summary>
     public event Action? PacksLoaded;
 
-    public ServiceStatus Status => _pump is { } pump
-        ? StatusOf(pump.Game, pump.Connected, pump.FramesPerSecond, pump.IncompatibleGame)
-        : StatusOf(GameId.None, connected: false, fps: 0, GameId.None);
-
-    private ServiceStatus StatusOf(GameId game, bool connected, int fps, GameId incompatible) => new(
-        game,
-        connected,
-        fps,
+    public ServiceStatus Status => ServiceStatus.Of(
+        _pump,
         _engine.AnnouncedLeft,
         _engine.AnnouncedRight,
         _settings.SpotterEnabled,
         PausedUntil,
         _packName,
-        AudioError,
-        incompatible);
+        AudioError);
 
     private DateTime? PausedUntil
     {

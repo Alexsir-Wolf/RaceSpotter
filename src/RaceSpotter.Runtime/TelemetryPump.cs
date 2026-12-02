@@ -39,6 +39,7 @@ internal sealed class TelemetryPump : IDisposable
     private int _fps;
     private volatile GameId _game;
     private volatile GameId _incompatibleGame;
+    private volatile bool _awaitingSession;
 
     /// <param name="sources">Fontes de cada jogo, na ordem de tentativa.</param>
     /// <param name="isEnabled">Se o spotter está habilitado no jogo (configurações).</param>
@@ -69,6 +70,9 @@ internal sealed class TelemetryPump : IDisposable
 
     /// <summary>Jogo aberto com layout incompatível (RN-23), ou <see cref="GameId.None"/>.</summary>
     public GameId IncompatibleGame => _incompatibleGame;
+
+    /// <summary>Conectado com o jogo no menu, sem sessão (RN-22).</summary>
+    public bool AwaitingSession => _awaitingSession;
 
     /// <summary>Frames de telemetria no último segundo.</summary>
     public int FramesPerSecond => Volatile.Read(ref _fps);
@@ -127,6 +131,7 @@ internal sealed class TelemetryPump : IDisposable
             return true;
         }
 
+        _awaitingSession = _source.IsAwaitingSession;
         if (result == ReadResult.NewData)
         {
             if (_incompatibleGame != GameId.None)
@@ -205,6 +210,7 @@ internal sealed class TelemetryPump : IDisposable
         _source?.Disconnect();
         _source = null;
         _game = GameId.None;
+        _awaitingSession = false;
         _engine.Reset();
         _onConnectionChanged?.Invoke(false);
     }
