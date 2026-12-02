@@ -822,7 +822,7 @@ Origem: T062, T063 e T065. O que a fatia cobre:
 
 #### T-27 — Corrigir a versão dos builds da CI para ficar abaixo das releases
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-26
 - **Implementa:** RN-28
@@ -913,6 +913,7 @@ O que fazer:
 
 - [ ] Antes de toda tag `vX.Y.Z`: confirmação do mantenedor e roteiro manual do LMU aprovado.
 - [ ] Depois de **T-14**: teste manual abrindo o RaceSpotter com o LMU no menu.
+- [ ] Na primeira release depois de **T-27** (0.1.1): itens 23 e 24 do roteiro manual, atualizando um build da CI para a release.
 - [ ] Depois de **T-19**: itens 19 a 22 do roteiro manual (`docs/testes/manual.md`), com um headset diferente do padrão do Windows.
 - [ ] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual.
 - [ ] Depois de **T-28**: conferir a assinatura dos binários antes de anunciar a release.
