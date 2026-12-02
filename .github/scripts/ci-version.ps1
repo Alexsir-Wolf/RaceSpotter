@@ -28,6 +28,21 @@ function Get-CiVersion([string] $lastTag, [int] $runNumber) {
     return $ci.ToString()
 }
 
+# Última release: a maior tag vX.Y.Z pela ordem SemVer, sem pré-releases (ex.: v0.2.0-rc.1 não conta).
+# Tags que não são versão são ignoradas. Sem nenhuma release, devolve string vazia.
+function Select-LastRelease([string[]] $tags) {
+    $best = $null
+    foreach ($tag in $tags) {
+        $version = $null
+        if (-not [System.Management.Automation.SemanticVersion]::TryParse(($tag -replace '^v', ''), [ref] $version)) { continue }
+        if ($version.PreReleaseLabel) { continue }
+        if ($null -eq $best -or $version -gt $best) { $best = $version }
+    }
+
+    if ($null -eq $best) { return '' }
+    return "v$best"
+}
+
 if ($SelfTest) {
     $cases = @(
         @{ Tag = 'v0.1.0'; Run = 21; Expected = '0.1.1-ci.21' },
@@ -46,6 +61,19 @@ if ($SelfTest) {
     if (-not ($ten -gt $nine)) { throw 'ci.10 precisa ser maior que ci.9' }
     if (-not ($release -gt $ten)) { throw 'a release 0.1.1 precisa ser maior que 0.1.1-ci.10' }
 
+    # Escolha da última release: ordem SemVer (não alfabética) e sem pré-releases.
+    $selection = @(
+        @{ Tags = @('v0.1.0', 'v0.10.0', 'v0.2.0'); Expected = 'v0.10.0' },
+        @{ Tags = @('v0.2.0-rc.1', 'v0.1.0'); Expected = 'v0.1.0' },
+        @{ Tags = @('v0.2.0', 'v0.2.0-rc.1'); Expected = 'v0.2.0' },
+        @{ Tags = @('qualquer', 'v1.0.0'); Expected = 'v1.0.0' },
+        @{ Tags = @(); Expected = '' }
+    )
+    foreach ($case in $selection) {
+        $actual = Select-LastRelease $case.Tags
+        if ($actual -ne $case.Expected) { throw "Tags $($case.Tags -join ', '): esperado '$($case.Expected)', veio '$actual'" }
+    }
+
     $threw = $false
     try { Get-CiVersion 'v0.1.0' 0 | Out-Null } catch { $threw = $true }
     if (-not $threw) { throw 'RunNumber 0 precisa falhar' }
@@ -55,7 +83,9 @@ if ($SelfTest) {
 }
 
 if (-not $PSBoundParameters.ContainsKey('LastTag')) {
-    $LastTag = git tag --list 'v*.*.*' --sort=-v:refname | Select-Object -First 1
+    # Clone raso não traz as tags: a versão cairia para 0.0.1 sem aviso.
+    if ((git rev-parse --is-shallow-repository) -eq 'true') { throw 'Clone raso: use fetch-depth: 0 no checkout para ler as tags.' }
+    $LastTag = Select-LastRelease @(git tag --list 'v*')
 }
 
 Get-CiVersion $LastTag $RunNumber
