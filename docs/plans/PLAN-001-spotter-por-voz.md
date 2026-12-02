@@ -757,7 +757,7 @@ Origem: T053. Textos da UI em pt-BR e en, com troca em tempo real e teste de par
 
 #### T-25 — Fatia de perfis de configuração por jogo
 
-- **Status:** Pendente
+- **Status:** Em andamento
 - **Complexidade:** Média
 - **Depende de:** T-23
 - **Implementa:** RN-26, RN-10
@@ -915,10 +915,10 @@ O que fazer:
 - [ ] Depois de **T-14**: teste manual abrindo o RaceSpotter com o LMU no menu.
 - [ ] Na primeira release depois de **T-27** (0.1.1): itens 23 e 24 do roteiro manual, atualizando um build da CI para a release.
 - [ ] Depois de **T-19**: itens 19 a 22 do roteiro manual (`docs/testes/manual.md`), com um headset diferente do padrão do Windows.
-- [ ] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual.
+- [x] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual (respondida: automático).
 - [ ] Depois de **T-28**: conferir a assinatura dos binários antes de anunciar a release.
 - [ ] Antes de começar **T-10**, **T-11** ou **T-12**: confirmar a fonte oficial do layout e a licença dela.
 
 ## 9. Questões em aberto
 
-- [ ] O perfil é escolhido sozinho pelo jogo conectado ou também pode ser escolhido à mão? — *responsável: Alexsir-Wolf* — *bloqueia: T-25*
+- [x] O perfil é escolhido sozinho pelo jogo conectado ou também pode ser escolhido à mão? — *responsável: Alexsir-Wolf* — *bloqueia: T-25*. **Resposta (2026-12-02):** automático. Cada jogo tem o próprio perfil, aplicado ao conectar; a página Spotter edita o perfil do jogo escolhido nela.

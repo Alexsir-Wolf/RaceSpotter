@@ -75,6 +75,7 @@ public sealed class SpotterService : IDisposable
     private readonly Lock _audioLock = new();
     private Timer? _audioCheck;
     private volatile int _sampleRate;
+    private volatile GameId _activeGame = GameId.None;
     private Thread? _thread;
     private volatile bool _running;
     private volatile AppSettings _settings;
@@ -167,7 +168,7 @@ public sealed class SpotterService : IDisposable
             }
         }
 
-        _engine.Options = settings.ToSpotterOptions();
+        _engine.Options = settings.ToSpotterOptions(_activeGame);
         _mixer.Volume = (float)settings.Volume;
         _mixer.Radio = settings.ToRadioSettings();
         _mixer.StartBeep = settings.StartBeep ? _openBeep : null;
@@ -263,6 +264,7 @@ public sealed class SpotterService : IDisposable
         }
 
         var settings = _settings;
+        var profile = settings.ProfileFor(_activeGame);
         var primary = packs.FirstOrDefault(p => p.Manifest.Id == settings.VoicePackId)
             ?? packs.FirstOrDefault(p => p.Manifest.Locale.Equals(settings.UiLanguage, StringComparison.OrdinalIgnoreCase))
             ?? packs[0];
@@ -270,7 +272,7 @@ public sealed class SpotterService : IDisposable
         var table = PhraseTable.Build(PhraseCatalog.Spotter.Keys, primary, packs);
         foreach (var call in Enum.GetValues<SpotterCall>())
         {
-            var key = CallPhrases.KeyFor(call, settings.OvalMode, settings.OvalInsideIsLeft, settings.ThreeWideCalls);
+            var key = CallPhrases.KeyFor(call, profile.OvalMode, profile.OvalInsideIsLeft, profile.ThreeWideCalls);
             _phraseByCall[(int)call] = key is not null && table.TryGet(key, out var phrase) ? phrase : null;
         }
 
@@ -334,8 +336,28 @@ public sealed class SpotterService : IDisposable
         _ = Task.Run(() => LoadPacks(info.SampleRate));
     }
 
-    private static void OnConnectionChanged(bool connected) =>
+    private void OnConnectionChanged(bool connected)
+    {
         GCSettings.LatencyMode = connected ? GCLatencyMode.SustainedLowLatency : GCLatencyMode.Interactive;
+        SetActiveGame(connected && _pump is { } pump ? pump.Game : GameId.None);
+    }
+
+    /// <summary>
+    /// Aplica o perfil do jogo conectado (RN-26): dimensões e tempos no motor e as frases do modo oval. Roda na conexão
+    /// e na desconexão, fora do laço por frame.
+    /// </summary>
+    internal void SetActiveGame(GameId game)
+    {
+        _activeGame = game;
+        _engine.Options = _settings.ToSpotterOptions(game);
+        RebuildPhrases();
+    }
+
+    /// <summary>Jogo cujo perfil está em uso (<see cref="GameId.None"/> = perfil padrão).</summary>
+    public GameId ActiveProfileGame => _activeGame;
+
+    /// <summary>Opções em uso no motor (para testes).</summary>
+    internal SpotterOptions EngineOptions => _engine.Options;
 
     private void Speak(SpotterCall call)
     {
