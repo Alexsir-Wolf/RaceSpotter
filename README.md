@@ -86,7 +86,8 @@ O app aceita **pacotes de voz** (`.rspack`) gravados por pessoas ou gerados por 
 - [x] **0.1.0:** teste no LMU e primeira release
 - [ ] Automobilista 2, Assetto Corsa Competizione e iRacing
 - [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/backlog.md))
-- [ ] Escolha do dispositivo de áudio e perfis por jogo
+- [x] Escolha do dispositivo de áudio
+- [ ] Perfis por jogo
 
 ## Para desenvolvedores
 

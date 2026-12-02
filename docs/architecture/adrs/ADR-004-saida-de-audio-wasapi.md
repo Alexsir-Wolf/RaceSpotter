@@ -32,7 +32,7 @@ O NAudio não foi adotado:
   - controle total do buffer e da thread.
 - **Negativas:**
   - precisamos manter o interop (ordem da vtable, `HRESULT`s);
-  - sem troca automática de dispositivo por enquanto. Se o dispositivo padrão mudar, a saída precisa ser reaberta (tratado na camada Runtime).
+  - sem troca automática de dispositivo. O `AudioOutputController` (Runtime) abre a saída no dispositivo escolhido em `settings.json` (`audioDeviceId`, RN-29) ou no padrão do Windows. Se o escolhido sumir ou falhar, usa o padrão e avisa na página Áudio e rádio; uma checagem a cada 2 s reabre a saída se ela parar (o render loop marca `Fault` quando o `GetCurrentPadding` falha) ou se o escolhido voltar (T-19). Se o padrão do Windows mudar com a saída aberta, ela continua no dispositivo antigo até ele sumir.
 - **Melhoria futura:** usar `IAudioClient3::InitializeSharedAudioStream` com o período mínimo do dispositivo (ex.: 2,67 ms) quando disponível, para reduzir ainda mais a latência.
 
 ## Verificação

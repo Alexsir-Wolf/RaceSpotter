@@ -186,7 +186,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Modo exclusivo do WASAPI:** descartado, porque tomaria o dispositivo do jogo.
 - **Consequências:**
   - **Positivas:** nenhuma dependência nativa no áudio; p99 de cerca de 24,5 ms do pedido até o som.
-  - **Negativas:** o interop COM é mantido à mão. Sem troca automática de dispositivo, a saída é reaberta pelo Runtime. A escolha do dispositivo de saída ainda está pendente.
+  - **Negativas:** o interop COM é mantido à mão. Sem troca automática de dispositivo: o `AudioOutputController` do Runtime abre a saída no dispositivo escolhido (RN-29), volta ao padrão do Windows se ele sumir e reabre nele quando ele volta, numa checagem a cada 2 s fora do caminho crítico (T-19).
 
 ### ADR-005: Voz pré-gerada em pacotes `.rspack`, decodificados para PCM ao carregar
 
@@ -440,9 +440,6 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 - **Configuração global, sem perfil por jogo (T052):**
   - **Quando vira problema:** quando houver o segundo jogo, com carros de outro tamanho.
   - **Como pagar:** guardar perfis por `GameId` no `settings.json`.
-- **Dispositivo de saída fixo no padrão do Windows:**
-  - **Quando vira problema:** para quem usa headset separado do som do jogo.
-  - **Como pagar:** listar os dispositivos e reabrir o WASAPI no escolhido.
 - **Versão dos builds da CI acima da versão das releases:**
   - **Quando vira problema:** na 0.1.1, porque quem instalou um build da CI não recebe a atualização.
   - **Como pagar:** versionar a CI abaixo da próxima release (por exemplo, com sufixo de pré-release).

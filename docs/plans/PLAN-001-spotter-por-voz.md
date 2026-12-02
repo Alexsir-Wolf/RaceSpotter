@@ -590,7 +590,7 @@ O aviso não espera o bipe.
 
 #### T-19 — Fatia de escolha do dispositivo de saída
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-16
 - **Implementa:** RN-29
@@ -913,6 +913,7 @@ O que fazer:
 
 - [ ] Antes de toda tag `vX.Y.Z`: confirmação do mantenedor e roteiro manual do LMU aprovado.
 - [ ] Depois de **T-14**: teste manual abrindo o RaceSpotter com o LMU no menu.
+- [ ] Depois de **T-19**: itens 19 a 22 do roteiro manual (`docs/testes/manual.md`), com um headset diferente do padrão do Windows.
 - [ ] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual.
 - [ ] Depois de **T-28**: conferir a assinatura dos binários antes de anunciar a release.
 - [ ] Antes de começar **T-10**, **T-11** ou **T-12**: confirmar a fonte oficial do layout e a licença dela.
