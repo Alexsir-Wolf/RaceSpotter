@@ -190,7 +190,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 |---|---|---|---|---|
 | Padrão | `UI-04.default` | Sempre | Cartões Tempos, Comportamento e Dimensões, em duas colunas | Código e captura |
 | Restaurado | `UI-04.restaurado` | Depois de "Restaurar padrão" | O perfil do jogo escolhido volta aos valores de fábrica, e a página é remontada | Código |
-| Perfil por jogo | `UI-04.perfil` | Sempre | Seletor "Perfil do jogo", aberto no jogo conectado (ou no LMU, sem jogo). Abaixo, "Este é o jogo conectado: as mudanças valem na hora." ou a dica de que cada jogo tem o próprio perfil | Código (T-25) |
+| Perfil por jogo | `UI-04.perfil` | Sempre | Seletor "Perfil do jogo", aberto no jogo conectado (ou no LMU, sem jogo); jogos sem adaptador aparecem como "(em breve)". Abaixo, "Este é o jogo conectado: as mudanças valem na hora.", a dica de que cada jogo tem o próprio perfil ou, para jogo sem adaptador, que o perfil vale quando ele chegar. A dica acompanha a conexão com a página aberta | Código (T-25, T-30) |
 
 **Observações:** o rótulo diz "ainda aí", mas a frase falada é "Segura!" (ver a lacuna 5).
 
@@ -236,7 +236,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 |---|---|---|---|---|
 | Padrão | `UI-06.default` | Sempre | Cartões Saída e Efeito de rádio, em duas colunas | Código e captura |
 | Escolha de dispositivo | `UI-06.dispositivo` | Mais de um dispositivo de saída, ou um escolhido salvo | Seletor com os dispositivos, sendo o padrão do Windows a primeira opção. Um escolhido que não está conectado aparece como "Dispositivo escolhido (desconectado)" | Código (T-19) |
-| Dispositivo removido | `UI-06.dispositivoRemovido` | O dispositivo escolhido sumiu ou não abriu | Texto vermelho: "O dispositivo escolhido não está disponível. O áudio sai no padrão do Windows até ele voltar." Aparece ao abrir a página | Código (T-19) |
+| Dispositivo removido | `UI-06.dispositivoRemovido` | O dispositivo escolhido sumiu ou não abriu | Texto vermelho: "O dispositivo escolhido não está disponível. O áudio sai no padrão do Windows até ele voltar." Aparece e some com a página aberta, quando o dispositivo some ou volta | Código (T-19, T-30) |
 
 ---
 

@@ -27,6 +27,7 @@ internal sealed class SettingsWindow : Window
     private DashboardPage? _dashboard;
     private int _section;
     private GameId _profileGame;
+    private SettingsPageState _shownState;
 
     public SettingsWindow(SpotterService service, SettingsController settings, int section = 0)
     {
@@ -61,7 +62,11 @@ internal sealed class SettingsWindow : Window
         root.Children.Add(_content);
         Content = root;
 
-        _refresh.Tick += (_, _) => _dashboard?.Refresh();
+        _refresh.Tick += (_, _) =>
+        {
+            _dashboard?.Refresh();
+            RefreshLivePage();
+        };
         LanguageChanged += OnLanguageChanged;
         _service.PacksLoaded += OnPacksLoaded;
         Opened += (_, _) => _refresh.Start();
@@ -126,9 +131,22 @@ internal sealed class SettingsWindow : Window
         }
     }
 
+    private SettingsPageState CurrentState() => new(_service.ActiveProfileGame, _service.AudioDeviceMissing);
+
+    /// <summary>Remonta a página Spotter ou Áudio e rádio aberta quando o que ela mostra muda no serviço (T-30).</summary>
+    private void RefreshLivePage()
+    {
+        var now = CurrentState();
+        if ((_section == 2 && now.ChangesSpotterPage(_shownState)) || (_section == 4 && now.ChangesAudioPage(_shownState)))
+        {
+            Show(_section);
+        }
+    }
+
     private void Show(int section)
     {
         _section = section;
+        _shownState = CurrentState();
         _dashboard = null;
         _content.Content = section switch
         {
