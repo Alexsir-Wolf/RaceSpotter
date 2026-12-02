@@ -822,7 +822,7 @@ Origem: T062, T063 e T065. O que a fatia cobre:
 
 #### T-27 — Corrigir a versão dos builds da CI para ficar abaixo das releases
 
-- **Status:** Em andamento
+- **Status:** Concluído
 - **Complexidade:** Baixa
 - **Depende de:** T-26
 - **Implementa:** RN-28
