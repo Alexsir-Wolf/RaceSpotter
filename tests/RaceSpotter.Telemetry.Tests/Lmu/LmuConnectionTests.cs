@@ -184,6 +184,54 @@ public sealed class LmuConnectionTests : IDisposable
     }
 
     [Fact]
+    public void CA_21_reconexao_depois_das_invariantes_recomeca_a_contagem_e_apaga_o_aviso()
+    {
+        var data = CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+        WritePlausibleSession(data);
+        using var source = new LmuTelemetrySource(_names);
+        Assert.True(source.TryConnect());
+
+        data.Write(NumVehiclesOffset, 5000);
+        for (var i = 1; i < LmuTelemetrySource.ImplausibleFramesLimit; i++)
+        {
+            source.Read(_frame);
+        }
+
+        Assert.Equal(ReadResult.LayoutMismatch, source.Read(_frame));
+        source.Disconnect();
+
+        // O loop reconecta a mesma instância depois da espera: o aviso some se a memória voltou ao normal.
+        data.Write(NumVehiclesOffset, 1);
+        Assert.True(source.TryConnect());
+        Assert.False(source.IsLayoutIncompatible);
+
+        // E a contagem recomeça: um frame ruim isolado não basta.
+        data.Write(NumVehiclesOffset, 5000);
+        for (var i = 1; i < LmuTelemetrySource.ImplausibleFramesLimit; i++)
+        {
+            Assert.Equal(ReadResult.NoNewData, source.Read(_frame));
+        }
+
+        Assert.Equal(ReadResult.LayoutMismatch, source.Read(_frame));
+    }
+
+    [Fact]
+    public void CA_21_reconexao_depois_da_recusa_por_tamanho_conecta_e_apaga_o_aviso()
+    {
+        var wrong = CreateMaps(dataSize: 64 * 1024, track: false);
+        using var source = new LmuTelemetrySource(_names);
+        Assert.False(source.TryConnect());
+        Assert.True(source.IsLayoutIncompatible);
+
+        // O jogo foi atualizado e voltou a publicar o tamanho esperado.
+        wrong.Dispose();
+        CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
+
+        Assert.True(source.TryConnect());
+        Assert.False(source.IsLayoutIncompatible);
+    }
+
+    [Fact]
     public void CA_21_frames_implausiveis_que_nao_sao_seguidos_nao_viram_incompativel()
     {
         var data = CreateMaps(dataSize: Unsafe.SizeOf<LmuSharedMemory>());
