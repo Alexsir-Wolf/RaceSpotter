@@ -61,6 +61,9 @@ public sealed class SpotterService : IDisposable
 {
     private const int HistorySize = 32;
 
+    /// <summary>Intervalo da checagem da saída de áudio (dispositivo removido ou de volta).</summary>
+    private static readonly TimeSpan AudioCheckInterval = TimeSpan.FromSeconds(2);
+
     private readonly VoiceMixer _mixer = new();
     private readonly SpotterEngine _engine = new();
     private readonly GameDetector _detector = new();
@@ -68,7 +71,10 @@ public sealed class SpotterService : IDisposable
     private readonly Lock _historyLock = new();
     private readonly Phrase?[] _phraseByCall = new Phrase?[Enum.GetValues<SpotterCall>().Length];
 
-    private WasapiOutput? _output;
+    private readonly AudioOutputController _audio;
+    private readonly Lock _audioLock = new();
+    private Timer? _audioCheck;
+    private volatile int _sampleRate;
     private Thread? _thread;
     private volatile bool _running;
     private volatile AppSettings _settings;
@@ -83,12 +89,19 @@ public sealed class SpotterService : IDisposable
     public SpotterService(AppSettings settings)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _audio = new AudioOutputController(new WasapiDevices(), id => new WasapiOutput(_mixer, id));
     }
 
     /// <summary>Pacotes de voz instalados, carregados em segundo plano.</summary>
     public IReadOnlyList<VoicePack> Packs { get; private set; } = [];
 
-    public string? AudioError { get; private set; }
+    public string? AudioError => _audio.Error;
+
+    /// <summary>O dispositivo de saída escolhido não está disponível e o áudio saiu no padrão do Windows (RN-29).</summary>
+    public bool AudioDeviceMissing => _audio.DeviceMissing;
+
+    /// <summary>Dispositivos de saída conectados, para a escolha na UI (RN-29).</summary>
+    public IReadOnlyList<AudioDevice> AudioDevices() => _audio.Devices();
 
     /// <summary>Os pacotes terminaram de carregar (disparado numa thread de segundo plano).</summary>
     public event Action? PacksLoaded;
@@ -126,21 +139,13 @@ public sealed class SpotterService : IDisposable
             return;
         }
 
-        try
+        lock (_audioLock)
         {
-            _output = new WasapiOutput(_mixer);
-            var info = _output.Start();
-            _openBeep = RadioBeeps.Open(info.SampleRate);
-            _closeBeep = RadioBeeps.Close(info.SampleRate);
-            _ = Task.Run(() => LoadPacks(info.SampleRate));
-        }
-        catch (InvalidOperationException ex)
-        {
-            AudioError = ex.InnerException?.Message ?? ex.Message;
-            _output?.Dispose();
-            _output = null;
+            _audio.Open(_settings.AudioDeviceId);
+            OnAudioOpened();
         }
 
+        _audioCheck = new Timer(_ => CheckAudio(), null, AudioCheckInterval, AudioCheckInterval);
         Apply(_settings);
         _running = true;
         _thread = new Thread(TelemetryLoop) { IsBackground = true, Name = "RaceSpotter telemetria", Priority = ThreadPriority.AboveNormal };
@@ -151,7 +156,17 @@ public sealed class SpotterService : IDisposable
     public void Apply(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        var previous = _settings;
         _settings = settings;
+        if (_thread is not null && settings.AudioDeviceId != previous.AudioDeviceId)
+        {
+            lock (_audioLock)
+            {
+                _audio.Open(settings.AudioDeviceId);
+                OnAudioOpened();
+            }
+        }
+
         _engine.Options = settings.ToSpotterOptions();
         _mixer.Volume = (float)settings.Volume;
         _mixer.Radio = settings.ToRadioSettings();
@@ -204,7 +219,11 @@ public sealed class SpotterService : IDisposable
     {
         _running = false;
         _thread?.Join();
-        _output?.Dispose();
+        _audioCheck?.Dispose();
+        lock (_audioLock)
+        {
+            _audio.Dispose();
+        }
     }
 
     private void LoadPacks(int sampleRate)
@@ -223,6 +242,11 @@ public sealed class SpotterService : IDisposable
                     Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
                 }
             }
+        }
+
+        if (sampleRate != _sampleRate)
+        {
+            return; // a saída foi reaberta em outra taxa: o carregamento novo substitui este.
         }
 
         Packs = packs;
@@ -275,6 +299,36 @@ public sealed class SpotterService : IDisposable
         }
 
         _pump = null;
+    }
+
+    private void CheckAudio()
+    {
+        lock (_audioLock)
+        {
+            if (_audio.Check())
+            {
+                OnAudioOpened();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Depois de abrir a saída: se a taxa do dispositivo mudou, refaz os bipes e recarrega os pacotes nessa taxa
+    /// (os clipes precisam estar na taxa do dispositivo).
+    /// </summary>
+    private void OnAudioOpened()
+    {
+        if (_audio.Info is not { } info || info.SampleRate == _sampleRate)
+        {
+            return;
+        }
+
+        _sampleRate = info.SampleRate;
+        _openBeep = RadioBeeps.Open(info.SampleRate);
+        _closeBeep = RadioBeeps.Close(info.SampleRate);
+        _mixer.StartBeep = _settings.StartBeep ? _openBeep : null;
+        _mixer.EndBeep = _settings.EndBeep ? _closeBeep : null;
+        _ = Task.Run(() => LoadPacks(info.SampleRate));
     }
 
     private static void OnConnectionChanged(bool connected) =>

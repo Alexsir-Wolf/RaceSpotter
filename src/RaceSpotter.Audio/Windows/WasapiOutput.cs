@@ -5,31 +5,30 @@ using static RaceSpotter.Audio.Windows.WasapiNative;
 
 namespace RaceSpotter.Audio.Windows;
 
-/// <summary>Formato e tempos negociados com o dispositivo.</summary>
-public sealed record AudioOutputInfo(int SampleRate, int Channels, int BufferFrames, TimeSpan DevicePeriod, TimeSpan MinimumPeriod, TimeSpan StreamLatency)
-{
-    public TimeSpan BufferDuration => TimeSpan.FromSeconds((double)BufferFrames / SampleRate);
-}
-
 /// <summary>
 /// Saída WASAPI em shared mode, orientada a evento, numa thread de render própria com MMCSS "Pro Audio".
 /// Toda a parte COM roda nessa thread.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed unsafe class WasapiOutput : IDisposable
+public sealed unsafe class WasapiOutput : IAudioOutput
 {
     private static readonly StrategyBasedComWrappers ComWrappers = new();
     private static readonly long RequestedBuffer = TimeSpan.FromMilliseconds(10).Ticks; // unidades de 100 ns
 
     private readonly IAudioRenderer _renderer;
+    private readonly string? _deviceId;
     private readonly ManualResetEventSlim _ready = new();
     private Thread? _thread;
     private volatile bool _running;
     private Exception? _startError;
+    private volatile Exception? _fault;
 
-    public WasapiOutput(IAudioRenderer renderer)
+    /// <param name="renderer">Quem preenche o buffer (o mixer).</param>
+    /// <param name="deviceId">Id do dispositivo de saída (RN-29), ou <c>null</c> para o padrão do Windows.</param>
+    public WasapiOutput(IAudioRenderer renderer, string? deviceId = null)
     {
         _renderer = renderer ?? throw new ArgumentNullException(nameof(renderer));
+        _deviceId = deviceId;
     }
 
     /// <summary>Formato negociado; disponível depois de <see cref="Start"/>.</summary>
@@ -44,13 +43,15 @@ public sealed unsafe class WasapiOutput : IDisposable
     /// <summary>Período em frames que o motor de áudio do Windows está usando (0 = desconhecido).</summary>
     public int EnginePeriodFrames { get; private set; }
 
-    /// <summary>Erro que encerrou a reprodução, se houver.</summary>
-    public Exception? Fault { get; private set; }
+    /// <summary>Erro que encerrou a reprodução, se houver (lido de outras threads).</summary>
+    public Exception? Fault => _fault;
+
+    public bool IsFaulted => Fault is not null;
 
     /// <summary>Frames já entregues ao dispositivo e ainda não tocados, medidos no último ciclo.</summary>
     public int LastPaddingFrames { get; private set; }
 
-    /// <summary>Abre o dispositivo padrão e começa a tocar. Lança se o dispositivo não puder ser aberto.</summary>
+    /// <summary>Abre o dispositivo (o escolhido ou o padrão) e começa a tocar. Lança se o dispositivo não puder ser aberto.</summary>
     public AudioOutputInfo Start()
     {
         if (_thread is not null)
@@ -105,7 +106,7 @@ public sealed unsafe class WasapiOutput : IDisposable
         {
             if (_ready.IsSet)
             {
-                Fault = ex; // falha durante a reprodução: a camada Runtime decide reabrir.
+                _fault = ex; // falha durante a reprodução: a camada Runtime decide reabrir.
             }
             else
             {
@@ -129,7 +130,21 @@ public sealed unsafe class WasapiOutput : IDisposable
     {
         Check(CoCreateInstance(ClsidMMDeviceEnumerator, 0, ClsCtxAll, IidMMDeviceEnumerator, out var enumeratorPtr));
         var enumerator = Wrap<IMMDeviceEnumerator>(enumeratorPtr);
-        Check(enumerator.GetDefaultAudioEndpoint(EDataFlowRender, ERoleConsole, out var device));
+        IMMDevice device;
+        if (_deviceId is null)
+        {
+            Check(enumerator.GetDefaultAudioEndpoint(EDataFlowRender, ERoleConsole, out device));
+        }
+        else
+        {
+            // Dispositivo escolhido ausente (E_NOTFOUND) ou inativo: falha aqui e a camada Runtime volta ao padrão.
+            Check(enumerator.GetDevice(_deviceId, out device));
+            Check(device.GetState(out var state));
+            if (state != DeviceStateActive)
+            {
+                throw new InvalidOperationException($"Dispositivo de saída inativo (estado {state}).");
+            }
+        }
 
         // Prefere IAudioClient3 (período mínimo do dispositivo); senão, o IAudioClient clássico.
         IAudioClient3? lowLatency = null;
@@ -210,14 +225,15 @@ public sealed unsafe class WasapiOutput : IDisposable
         var info = Info!;
         while (_running)
         {
-            if (!dataReady.WaitOne(200))
-            {
-                continue;
-            }
+            // Sem o evento (dispositivo removido para de sinalizar), consulta o padding mesmo assim para notar a falha.
+            dataReady.WaitOne(200);
 
-            if (client.GetCurrentPadding(out var padding) < 0)
+            var hr = client.GetCurrentPadding(out var padding);
+            if (hr < 0)
             {
-                break; // dispositivo removido ou invalidado: a camada Runtime reabre a saída.
+                // Dispositivo removido ou invalidado: a camada Runtime reabre a saída.
+                _fault = Marshal.GetExceptionForHR(hr) ?? new InvalidOperationException($"Saída de áudio parou (HRESULT 0x{hr:X8}).");
+                break;
             }
 
             LastPaddingFrames = (int)padding;

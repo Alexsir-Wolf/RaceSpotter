@@ -125,7 +125,7 @@ flowchart LR
 - **Pacote inválido ou ausente:** usa o pacote padrão do idioma (RN-15, CA-15).
 - **Arquivo de configuração inválido:** volta ao padrão sem travar (RN-25, CA-24).
 - **Erro no processamento de um frame:** o spotter continua no frame seguinte (RN-09, CA-09).
-- **Dispositivo de áudio removido:** a saída é reaberta no padrão do Windows (RN-17). Este desvio não tem cenário próprio.
+- **Dispositivo de áudio removido:** a saída é reaberta no padrão do Windows e volta ao escolhido quando ele reaparece (RN-29). Este desvio não tem cenário próprio.
 - **Sem internet na checagem de atualização:** o app segue sem aviso nem erro (RN-28, CA-27).
 
 ## 8. Regras de negócio

@@ -131,7 +131,7 @@ internal sealed class SettingsWindow : Window
             1 => SettingsPages.Games(_settings),
             2 => SettingsPages.Spotter(_settings, () => Show(2)),
             3 => SettingsPages.Voice(_settings, _service, () => Show(3)),
-            _ => SettingsPages.Audio(_settings),
+            _ => SettingsPages.Audio(_settings, _service, () => Show(4)),
         };
         RebuildNav();
     }

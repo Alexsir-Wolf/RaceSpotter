@@ -590,7 +590,7 @@ O aviso não espera o bipe.
 
 #### T-19 — Fatia de escolha do dispositivo de saída
 
-- **Status:** Pendente
+- **Status:** Em andamento
 - **Complexidade:** Média
 - **Depende de:** T-16
 - **Implementa:** RN-29
