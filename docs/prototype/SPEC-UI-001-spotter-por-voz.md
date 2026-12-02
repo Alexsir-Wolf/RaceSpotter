@@ -28,7 +28,7 @@
 |---|---|
 | Código (`src/RaceSpotter.App`) | Telas, elementos, estados implementados, navegação e textos (`UiText`) |
 | Capturas (`docs/images`) | Layout das páginas Painel, Spotter, Voz e Áudio |
-| PRD-001 | Estados ainda não implementados: perfis e dispositivo |
+| PRD-001 | Estados ainda não implementados: perfis |
 | Arquitetura | Stack, tray primeiro, janela descartada ao fechar |
 
 ---
@@ -226,7 +226,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 
 | Regra | Como aparece na tela |
 |---|---|
-| RN-29 | "Saída" mostra o texto fixo "Dispositivo padrão do Windows", sem escolha, e o controle de volume |
+| RN-29 | "Saída" mostra o seletor "Dispositivo de saída" (ou o texto fixo "Dispositivo padrão do Windows" com um dispositivo só) e o controle de volume |
 | RN-17 | "Efeito de rádio": interruptor, intensidade, compressão, ruído de fundo, bipe ao abrir e bipe ao fechar |
 | RN-16 | Dica: "O spotter sempre interrompe qualquer outra fala." |
 
@@ -235,8 +235,8 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Estado | ID | Quando ocorre | O que o usuário vê | Origem |
 |---|---|---|---|---|
 | Padrão | `UI-06.default` | Sempre | Cartões Saída e Efeito de rádio, em duas colunas | Código e captura |
-| Escolha de dispositivo | `UI-06.dispositivo` | Mais de um dispositivo de saída | Seletor com os dispositivos, sendo o padrão do Windows a primeira opção | **Derivado do PRD (CA-30), não implementado** |
-| Dispositivo removido | `UI-06.dispositivoRemovido` | O dispositivo escolhido sumiu | Aviso de volta ao padrão do Windows | **Derivado do PRD (RN-29), não implementado** |
+| Escolha de dispositivo | `UI-06.dispositivo` | Mais de um dispositivo de saída, ou um escolhido salvo | Seletor com os dispositivos, sendo o padrão do Windows a primeira opção. Um escolhido que não está conectado aparece como "Dispositivo escolhido (desconectado)" | Código (T-19) |
+| Dispositivo removido | `UI-06.dispositivoRemovido` | O dispositivo escolhido sumiu ou não abriu | Texto vermelho: "O dispositivo escolhido não está disponível. O áudio sai no padrão do Windows até ele voltar." Aparece ao abrir a página | Código (T-19) |
 
 ---
 
@@ -299,7 +299,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | RN-26 | UI-04.perfil | ❌ Não implementado |
 | RN-27 | UI-05 | ✅ Coberta |
 | RN-28 | UI-01.atualizacao | ✅ Coberta |
-| RN-29 | UI-06 | ❌ Falta a escolha do dispositivo (UI-06.dispositivo e .dispositivoRemovido) |
+| RN-29 | UI-06, UI-06.dispositivo, UI-06.dispositivoRemovido | ✅ Coberta (T-19) |
 | RN-30 a RN-36 | — | ⚠️ Desempenho e distribuição, sem tela (a frequência aparece em UI-02) |
 
 ### Cenários Gherkin
@@ -321,7 +321,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 | CA-27 | UI-01.atualizacao | ✅ Coberto |
 | CA-28 | UI-06 | ✅ Coberto |
 | CA-29 | UI-04.perfil | ❌ Não implementado (T-25) |
-| CA-30 | UI-06.dispositivo | ❌ Não implementado (T-19) |
+| CA-30 | UI-06.dispositivo | ✅ Coberto (T-19) |
 | CA-31, CA-32 | — | ⚠️ Medição e instalação, sem tela |
 
 ---
@@ -330,7 +330,7 @@ Ao fechar a janela, a árvore visual é descartada e o app continua no tray (ADR
 
 | # | Lacuna | Impacto | Decisão necessária |
 |---|---|---|---|
-| 1 | Estados `.aguardandoSessao`, `.layoutIncompativel`, `.perfil` e `.dispositivo` só derivados do PRD, sem design | A implementação pode divergir do design aprovado | Seguir o padrão visual atual (status com ponto, faixa de aviso como `.erroAudio`) ou desenhar antes |
+| 1 | Estados `.aguardandoSessao`, `.layoutIncompativel`, `.perfil`, `.dispositivo` e `.dispositivoRemovido` só derivados do PRD, sem design | A implementação pode divergir do design aprovado | Seguir o padrão visual atual (status com ponto, faixa de aviso como `.erroAudio`) ou desenhar antes |
 | 2 | CA-15 (pacote inválido) sem estado na tela | O usuário não sabe por que um pacote não aparece | Criar `UI-05.pacoteInvalido` ou aceitar que só fica no log |
 | 3 | A escolha de perfil por jogo depende da questão em aberto do PLAN-001 (automático ou manual) | Define se UI-04 ganha um seletor | Responder antes da T-25 |
 | 4 | "Iniciar com o Windows" (UI-03) não tem RN no PRD | Funcionalidade existente sem rastreio | Adicionar uma RN ao PRD-001 ou aceitar como conveniência |

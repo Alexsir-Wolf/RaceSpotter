@@ -38,6 +38,17 @@ Sessão sugerida: corrida offline com 20 ou mais carros de IA, em pista mista (e
 | 17 | O radar do Painel durante o item 4 | O lado acende enquanto o carro está ao lado |
 | 18 | Desempenho com o jogo rodando | Sem queda perceptível de FPS. O Gerenciador de Tarefas mostra o RaceSpotter abaixo de 1% de CPU |
 
+### Dispositivo de saída (CA-30)
+
+Precisa de um headset ou fone separado do dispositivo padrão do Windows.
+
+| # | Situação | Esperado |
+|---|---|---|
+| 19 | Em **Áudio e rádio**, escolher o headset em "Dispositivo de saída" e provocar um aviso | O aviso sai no headset, e o som do jogo continua no padrão do Windows |
+| 20 | Desconectar o headset com o app aberto e provocar um aviso | Em até ~2 s o áudio volta ao padrão do Windows, sem travar; ao reabrir **Áudio e rádio**, aparece o aviso de dispositivo indisponível |
+| 21 | Reconectar o headset | Em até ~2 s os avisos voltam a sair nele |
+| 22 | Escolher de novo "Dispositivo padrão do Windows" | Os avisos voltam ao padrão, e o aviso de dispositivo indisponível some |
+
 ### Pontos de atenção (o que mais pode dar errado)
 
 - **"Esquerda" e "direita" trocadas:** indica erro na conversão do rumo (`docs/telemetry/lmu.md`). Mande a gravação `.rsrec`.

@@ -6,15 +6,29 @@ using System.Runtime.InteropServices.Marshalling;
 // métodos após o último usado foram omitidos.
 namespace RaceSpotter.Audio.Windows;
 
-[GeneratedComInterface]
+[GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
 [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
 internal partial interface IMMDeviceEnumerator
 {
     [PreserveSig]
-    int EnumAudioEndpoints(int dataFlow, int stateMask, out nint devices);
+    int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
 
     [PreserveSig]
     int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+
+    [PreserveSig]
+    int GetDevice(string id, out IMMDevice device);
+}
+
+[GeneratedComInterface]
+[Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
+internal partial interface IMMDeviceCollection
+{
+    [PreserveSig]
+    int GetCount(out uint count);
+
+    [PreserveSig]
+    int Item(uint index, out IMMDevice device);
 }
 
 [GeneratedComInterface]
@@ -23,6 +37,49 @@ internal partial interface IMMDevice
 {
     [PreserveSig]
     int Activate(in Guid iid, uint clsCtx, nint activationParams, out nint instance);
+
+    [PreserveSig]
+    int OpenPropertyStore(int access, out IPropertyStore properties);
+
+    /// <summary>O id volta como LPWSTR alocado com CoTaskMemAlloc: quem chama libera.</summary>
+    [PreserveSig]
+    int GetId(out nint id);
+
+    [PreserveSig]
+    int GetState(out int state);
+}
+
+[GeneratedComInterface]
+[Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+internal partial interface IPropertyStore
+{
+    [PreserveSig]
+    int GetCount(out uint count);
+
+    [PreserveSig]
+    int GetAt(uint index, out PropertyKey key);
+
+    [PreserveSig]
+    int GetValue(in PropertyKey key, out PropVariant value);
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PropertyKey
+{
+    public Guid FormatId;
+    public uint PropertyId;
+}
+
+/// <summary>PROPVARIANT: só o tipo e o ponteiro do valor são lidos (VT_LPWSTR).</summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct PropVariant
+{
+    public ushort Type;
+    public ushort Reserved1;
+    public ushort Reserved2;
+    public ushort Reserved3;
+    public nint Value;
+    public nint Value2;
 }
 
 [GeneratedComInterface]
@@ -125,6 +182,9 @@ internal struct WaveFormatExtensible
 internal static partial class WasapiNative
 {
     public const int EDataFlowRender = 0;
+    public const int DeviceStateActive = 1;
+    public const int StgmRead = 0;
+    public const ushort VtLpwstr = 31;
     public const int ERoleConsole = 0;
     public const int ShareModeShared = 0;
     public const uint ClsCtxAll = 0x17;
@@ -139,6 +199,8 @@ internal static partial class WasapiNative
     public static readonly Guid IidAudioClient = new("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2");
     public static readonly Guid IidAudioClient3 = new("7ED4EE07-8E67-4CD4-8C1A-2B7A5987AD42");
     public static readonly Guid IidAudioRenderClient = new("F294ACFC-3146-4483-A7BF-ADDCA7C260E2");
+    /// <summary>PKEY_Device_FriendlyName.</summary>
+    public static readonly PropertyKey DeviceFriendlyName = new() { FormatId = new("A45C254E-DF1C-4EFD-8020-67D146A850E0"), PropertyId = 14 };
     public static readonly Guid SubTypeIeeeFloat = new("00000003-0000-0010-8000-00AA00389B71");
 
     [LibraryImport("ole32.dll")]
@@ -146,6 +208,9 @@ internal static partial class WasapiNative
 
     [LibraryImport("ole32.dll")]
     public static partial void CoUninitialize();
+
+    [LibraryImport("ole32.dll")]
+    public static partial int PropVariantClear(ref PropVariant value);
 
     [LibraryImport("ole32.dll")]
     public static partial int CoCreateInstance(in Guid clsid, nint outer, uint clsContext, in Guid iid, out nint instance);

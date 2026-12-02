@@ -37,6 +37,9 @@ public sealed record AppSettings
     // Voz e áudio
     public string? VoicePackId { get; init; }
     public double Volume { get; init; } = 0.8;
+
+    /// <summary>Id do dispositivo de saída escolhido (RN-29), ou <c>null</c> para o padrão do Windows.</summary>
+    public string? AudioDeviceId { get; init; }
     public bool RadioEnabled { get; init; } = true;
     public double RadioIntensity { get; init; } = 0.6;
     public double RadioCompression { get; init; } = 0.5;

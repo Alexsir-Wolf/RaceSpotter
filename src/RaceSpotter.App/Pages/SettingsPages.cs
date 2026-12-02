@@ -180,12 +180,12 @@ internal static class SettingsPages
             Card(Get("voice.try"), tryRow));
     }
 
-    public static Control Audio(SettingsController settings)
+    public static Control Audio(SettingsController settings, SpotterService service, Action rebuild)
     {
         var s = settings.Current;
         var output = Card(
             Get("audio.output"),
-            Label(Get("audio.device"), 14.5, Palette.TextSecondary),
+            OutputDevice(settings, service, rebuild),
             SliderRow(Get("audio.volume"), 0, 1, 0.05, s.Volume, Percent, v => settings.Update(x => x with { Volume = v })),
             Hint(Get("audio.interruptHint")));
 
@@ -205,6 +205,47 @@ internal static class SettingsPages
         Grid.SetColumn(radio, 1);
         columns.Children.Add(radio);
         return Page(Get("nav.audio"), Get("audio.subtitle"), columns);
+    }
+
+    /// <summary>
+    /// Escolha do dispositivo de saída (UI-06.dispositivo) e aviso de volta ao padrão (UI-06.dispositivoRemovido).
+    /// Com um dispositivo só e nada escolhido, mostra o texto fixo do padrão do Windows.
+    /// </summary>
+    private static Control OutputDevice(SettingsController settings, SpotterService service, Action rebuild)
+    {
+        var choices = AudioDeviceChoices.For(service.AudioDevices(), settings.Current.AudioDeviceId);
+        var panel = new StackPanel { Spacing = 6 };
+        if (!choices.ShowSelector)
+        {
+            panel.Children.Add(Label(Get("audio.device"), 14.5, Palette.TextSecondary));
+        }
+        else
+        {
+            var names = choices.Items.Select(c => c.Kind switch
+            {
+                AudioChoiceKind.WindowsDefault => Get("audio.device"),
+                AudioChoiceKind.Disconnected => Get("audio.deviceDisconnected"),
+                _ => c.Name ?? c.Id ?? "",
+            }).ToList();
+            var combo = new ComboBox { ItemsSource = names, MinWidth = 260, SelectedIndex = choices.Selected };
+            combo.SelectionChanged += (_, _) =>
+            {
+                var choice = choices.Items[Math.Max(0, combo.SelectedIndex)];
+                settings.Update(x => x with { AudioDeviceId = choice.Id });
+
+                // Remonta depois do evento, para não trocar o seletor enquanto ele ainda trata a seleção.
+                Avalonia.Threading.Dispatcher.UIThread.Post(rebuild);
+            };
+            panel.Children.Add(Hint(Get("audio.deviceLabel")));
+            panel.Children.Add(combo);
+        }
+
+        if (service.AudioDeviceMissing)
+        {
+            panel.Children.Add(Label(Get("audio.deviceMissing"), 13, Palette.Danger));
+        }
+
+        return panel;
     }
 
     internal static string Invariant(double value) => value.ToString(CultureInfo.InvariantCulture);
