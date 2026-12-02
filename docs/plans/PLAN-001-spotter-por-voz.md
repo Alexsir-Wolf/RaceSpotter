@@ -757,7 +757,7 @@ Origem: T053. Textos da UI em pt-BR e en, com troca em tempo real e teste de par
 
 #### T-25 — Fatia de perfis de configuração por jogo
 
-- **Status:** Em andamento
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-23
 - **Implementa:** RN-26, RN-10
