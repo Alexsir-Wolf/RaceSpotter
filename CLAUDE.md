@@ -77,6 +77,7 @@ powershell -ExecutionPolicy Bypass -File tools\measure-process.ps1 -Seconds 60 -
 - **Reviews:** `docs/reviews/` (R-XX)
 - **Telemetria por jogo:** `docs/telemetry/`
 - **Testes manuais e desempenho:** `docs/testes/`
+- **Notas de release:** `docs/notas-de-versao/<versão>.md` (obrigatório antes da tag; vira o texto da release)
 - **Ideias:** `docs/backlog.md`
 
 ## Definition of Done
