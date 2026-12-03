@@ -848,7 +848,7 @@ Origem: backlog. Hoje a CI gera a versão `0.1.<run_number>` (ex.: 0.1.21), acim
 #### T-28 — Assinatura de código pela SignPath Foundation
 
 - **Status:** Bloqueado
-- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. Review round 1 bloqueou por R-01, R-02 (REVIEW-T-28-2026-12-03)
+- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. Review round 2 bloqueou por R-01, R-02, R-03 (REVIEW-T-28-2026-12-03-round2)
 - **Complexidade:** Média
 - **Depende de:** T-26
 - **Implementa:** RN-36
@@ -880,6 +880,7 @@ Sem a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`, a re
 
 **Testes a escrever:**
 - *Script:* `vpk-sign.ps1 -SelfTest` (coleta por hash, troca pela cópia, falha sem cópia ou sem assinatura, Setup.exe fora).
+- *Script:* `vpk-verify.ps1 -SelfTest` (Setup.exe, zip e só o pacote desta versão; `.exe` e `.dll`; falha com PE sem assinatura ou alterado; `-ReportOnly` não falha; falta de cada container falha).
 - *Manual:* instalar a release num Windows 11 com o Smart App Control ligado (CA-32).
 
 ---
