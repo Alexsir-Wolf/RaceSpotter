@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Roda o vpk pack do RaceSpotter com os mesmos argumentos na CI e na release.
 

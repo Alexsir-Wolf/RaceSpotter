@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  # A action da SignPath lê os dados do job e baixa o artefato com o GITHUB_TOKEN.
+  actions: read
 
 env:
   DOTNET_NOLOGO: true
@@ -83,7 +85,7 @@ jobs:
       # Cada pedido espera a aprovação manual do mantenedor na SignPath (até 30 min).
       - name: Assinar os binários (SignPath, pedido 1 de 2)
         if: steps.signing.outputs.enabled == 'true'
-        uses: signpath/github-action-submit-signing-request@v2
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -123,7 +125,7 @@ jobs:
 
       - name: Assinar o Setup.exe (SignPath, pedido 2 de 2)
         if: steps.signing.outputs.enabled == 'true'
-        uses: signpath/github-action-submit-signing-request@v2
+        uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -136,12 +138,17 @@ jobs:
           output-artifact-directory: artifacts/setup-signed
 
       # Nada foi publicado até aqui: se a assinatura falhar ou a aprovação expirar, a release não sai.
+      # Sem a SignPath, só mostra a tabela no resumo do run.
       - name: Conferir as assinaturas
-        if: steps.signing.outputs.enabled == 'true'
         shell: pwsh
         run: |
-          Copy-Item artifacts/setup-signed/RaceSpotter-win-Setup.exe artifacts/releases/RaceSpotter-win-Setup.exe -Force
-          ./.github/scripts/vpk-verify.ps1 -ReleasesDir artifacts/releases -Version '${{ steps.version.outputs.value }}'
+          $verify = @{ ReleasesDir = 'artifacts/releases'; Version = '${{ steps.version.outputs.value }}' }
+          if ('${{ steps.signing.outputs.enabled }}' -eq 'true') {
+            Copy-Item artifacts/setup-signed/RaceSpotter-win-Setup.exe artifacts/releases/RaceSpotter-win-Setup.exe -Force
+          } else {
+            $verify.ReportOnly = $true
+          }
+          ./.github/scripts/vpk-verify.ps1 @verify
 
       - name: Publicar a release
         shell: pwsh

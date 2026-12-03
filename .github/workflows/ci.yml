@@ -96,6 +96,7 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
           ./.github/scripts/vpk-sign.ps1 -SelfTest
+          ./.github/scripts/vpk-verify.ps1 -SelfTest
           # T-28: ensaio da assinatura em duas passadas, sem a SignPath. A 1ª passada junta os binários que
           # a release manda assinar; a 2ª precisa achar cada um pelo hash. Se o vpk gerar binários diferentes
           # entre as passadas, a CI falha aqui, e não na release.

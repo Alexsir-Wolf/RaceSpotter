@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Modelo de assinatura do vpk (--signTemplate) para a assinatura em duas passadas com a SignPath.
 
@@ -83,13 +83,22 @@ if ($SelfTest) {
     Invoke-Collect $store @($app, $upd, $setup)
     $appCopy = Get-StorePath $store $app
     Assert (Test-Path -LiteralPath $appCopy) 'collect copia para <sha256>/<nome>'
+    Assert ((Get-Content -LiteralPath $appCopy -Raw) -eq 'app') 'collect copia os bytes do original'
+    Assert ((Get-Content -LiteralPath (Get-StorePath $store $upd) -Raw) -eq 'update') 'collect copia cada arquivo com o próprio conteúdo'
     Assert ((Get-ChildItem -LiteralPath $store -Directory).Count -eq 2) 'collect ignora o Setup.exe'
 
     # Simula a assinatura: a cópia muda de conteúdo, mas continua na pasta do hash original.
     Set-Content -LiteralPath $appCopy -Value 'app+assinatura' -NoNewline
     Invoke-Apply $store @($app, $upd, $setup) $true
     Assert ((Get-Content -LiteralPath $app -Raw) -eq 'app+assinatura') 'apply troca pelo arquivo da pasta do hash'
+    Assert ((Get-Content -LiteralPath $upd -Raw) -eq 'update') 'apply usa a cópia do próprio hash'
     Assert ((Get-Content -LiteralPath $setup -Raw) -eq 'setup') 'apply ignora o Setup.exe'
+
+    # Mesmo nome, outro conteúdo: a 2ª passada gerou um binário diferente e precisa falhar.
+    Set-Content -LiteralPath $app -Value 'app-mudou' -NoNewline
+    $threw = $false
+    try { Invoke-Apply $store @($app) $true } catch { $threw = $true }
+    Assert $threw 'apply falha com o mesmo nome e outro conteúdo'
 
     $other = Join-Path $work 'Outro.exe'; Set-Content -LiteralPath $other -Value 'novo' -NoNewline
     $threw = $false
