@@ -32,6 +32,7 @@ dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 
 
 # Assinatura em duas passadas do vpk (PowerShell 5.1 ou 7)
 powershell -ExecutionPolicy Bypass -File .github/scripts/vpk-sign.ps1 -SelfTest
+powershell -ExecutionPolicy Bypass -File .github/scripts/vpk-verify.ps1 -SelfTest
 
 # Medir CPU e memória do processo (PowerShell 5.1 ou 7)
 powershell -ExecutionPolicy Bypass -File tools\measure-process.ps1 -Seconds 60 -Label "tray"

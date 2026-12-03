@@ -41,7 +41,8 @@ function Get-SignatureRows([string] $Dir, [string] $Ver) {
     foreach ($c in $portable + $full) {
       $dest = Join-Path $tmp $c.BaseName
       [IO.Compression.ZipFile]::ExtractToDirectory($c.FullName, $dest)
-      Get-ChildItem -LiteralPath $dest -Recurse -File -Include *.exe, *.dll | ForEach-Object { & $add $c.Name $_.FullName }
+      # Filtro explícito: no PowerShell 5.1, -Include com -LiteralPath é ignorado.
+      Get-ChildItem -LiteralPath $dest -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll' } | ForEach-Object { & $add $c.Name $_.FullName }
     }
   } finally {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
@@ -65,34 +66,68 @@ if ($SelfTest) {
   function Test-Throws([scriptblock] $Block) { try { & $Block; return $false } catch { return $true } }
   # Uma DLL do próprio .NET, assinada pela Microsoft, faz o papel de executável assinado.
   $signed = [System.Diagnostics.Process].Assembly.Location
+  New-Item -ItemType Directory -Path $root | Out-Null
+  # PE de verdade sem assinatura (status NotSigned, como os binários do vpk antes da SignPath).
+  $unsigned = Join-Path $root 'sem-assinatura.dll'
+  Add-Type -TypeDefinition 'public static class VpkVerifySelfTest { }' -OutputAssembly $unsigned -OutputType Library
+  # PE assinado e alterado depois (status HashMismatch).
+  $tampered = Join-Path $root 'alterado.dll'
+  # Muda um byte no início da imagem: o fim do arquivo é o bloco da assinatura, que não entra no hash.
+  $bytes = [IO.File]::ReadAllBytes($signed); $i = [int]($bytes.Length / 4); $bytes[$i] = $bytes[$i] -bxor 0xFF
+  [IO.File]::WriteAllBytes($tampered, $bytes)
   function New-Zip([string] $Path, [hashtable] $Files) {
     $src = Join-Path $root ('src-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $src | Out-Null
     foreach ($k in $Files.Keys) {
       $dest = Join-Path $src $k
       New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-      if ($Files[$k]) { Copy-Item -LiteralPath $signed -Destination $dest } else { Set-Content -LiteralPath $dest -Value 'sem assinatura' }
+      if ($Files[$k] -eq 'texto') { Set-Content -LiteralPath $dest -Value 'metadados'; continue }
+      $from = switch ($Files[$k]) { 'assinado' { $signed } 'sem' { $unsigned } 'alterado' { $tampered } }
+      Copy-Item -LiteralPath $from -Destination $dest
     }
     [IO.Compression.ZipFile]::CreateFromDirectory($src, $Path)
+  }
+  # Roda o script como o release.yml roda; devolve $true se ele falhou.
+  function Test-ScriptFails([string] $Dir, [string] $Ver, [switch] $Report) {
+    $exe = (Get-Process -Id $PID).Path
+    $cmd = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath, '-ReleasesDir', $Dir, '-Version', $Ver)
+    if ($Report) { $cmd += '-ReportOnly' }
+    $env:GITHUB_STEP_SUMMARY = $null
+    # O erro do filho sai no stderr; no PowerShell 5.1, com Stop, isso viraria exceção aqui.
+    $ErrorActionPreference = 'Continue'
+    & $exe @cmd 2>&1 | Out-Null
+    return $LASTEXITCODE -ne 0
   }
   try {
     $dir = New-Item -ItemType Directory -Path (Join-Path $root 'releases')
     Copy-Item -LiteralPath $signed -Destination (Join-Path $dir 'App-win-Setup.exe')
-    New-Zip (Join-Path $dir 'App-win-Portable.zip') @{ 'Update.exe' = $true; 'current/App.exe' = $true }
-    New-Zip (Join-Path $dir 'App-1.0.1-full.nupkg') @{ 'lib/app/App.exe' = $true }
+    New-Zip (Join-Path $dir 'App-win-Portable.zip') @{ 'Update.exe' = 'assinado'; 'current/App.exe' = 'assinado'; 'current/lib.dll' = 'assinado' }
+    New-Zip (Join-Path $dir 'App-1.0.1-full.nupkg') @{ 'lib/app/App.exe' = 'assinado'; 'RaceSpotter.nuspec' = 'texto' }
     # Pacote da release anterior, sem assinatura: precisa ser ignorado.
-    New-Zip (Join-Path $dir 'App-1.0.0-full.nupkg') @{ 'lib/app/App.exe' = $false }
+    New-Zip (Join-Path $dir 'App-1.0.0-full.nupkg') @{ 'lib/app/App.exe' = 'sem' }
 
     $rows = Get-SignatureRows $dir '1.0.1'
-    Assert ($rows.Count -eq 4) 'confere Setup.exe, zip e só o pacote desta versão'
+    Assert ($rows.Count -eq 5) 'confere Setup.exe, .exe e .dll, ignora o que não é executável e só o pacote desta versão'
     Assert (-not (Test-Throws { Assert-Signed $rows $false })) 'tudo assinado passa'
+    Assert (-not (Test-ScriptFails $dir '1.0.1')) 'script: tudo assinado termina sem erro'
 
-    New-Zip (Join-Path $dir 'App-1.0.2-full.nupkg') @{ 'lib/app/App.exe' = $true; 'lib/app/Squirrel.exe' = $false }
+    New-Zip (Join-Path $dir 'App-1.0.2-full.nupkg') @{ 'lib/app/App.exe' = 'assinado'; 'lib/app/Squirrel.exe' = 'sem' }
     $rows = Get-SignatureRows $dir '1.0.2'
+    Assert (@($rows | Where-Object Status -eq 'NotSigned').Count -eq 1) 'PE sem assinatura aparece como NotSigned'
     Assert (Test-Throws { Assert-Signed $rows $false }) 'executável sem assinatura falha'
     Assert (-not (Test-Throws { Assert-Signed $rows $true })) '-ReportOnly não falha'
+    Assert (Test-ScriptFails $dir '1.0.2') 'script: sem -ReportOnly falha'
+    Assert (-not (Test-ScriptFails $dir '1.0.2' -Report)) 'script: com -ReportOnly termina sem erro'
+
+    New-Zip (Join-Path $dir 'App-1.0.3-full.nupkg') @{ 'lib/app/App.exe' = 'assinado'; 'lib/app/lib.dll' = 'sem' }
+    Assert (Test-ScriptFails $dir '1.0.3') 'DLL sem assinatura falha'
+    New-Zip (Join-Path $dir 'App-1.0.4-full.nupkg') @{ 'lib/app/App.exe' = 'alterado' }
+    Assert (Test-ScriptFails $dir '1.0.4') 'executável alterado depois de assinado (HashMismatch) falha'
 
     Assert (Test-Throws { Get-SignatureRows $dir '9.9.9' }) 'falta o pacote da versão: falha'
+    Move-Item -LiteralPath (Join-Path $dir 'App-win-Setup.exe') -Destination (Join-Path $root 'setup.bak')
+    Assert (Test-Throws { Get-SignatureRows $dir '1.0.1' }) 'falta o Setup.exe: falha'
+    Move-Item -LiteralPath (Join-Path $root 'setup.bak') -Destination (Join-Path $dir 'App-win-Setup.exe')
     Remove-Item -LiteralPath (Join-Path $dir 'App-win-Portable.zip')
     Assert (Test-Throws { Get-SignatureRows $dir '1.0.1' }) 'falta o zip portátil: falha'
   } finally {
