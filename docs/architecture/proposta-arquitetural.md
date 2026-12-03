@@ -234,7 +234,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Empacotamento:** Velopack gera o `Setup.exe` (sem admin), o zip portátil e o feed de atualização.
   - **Release:** a tag `vX.Y.Z` dispara o `release.yml`, que publica a release no GitHub.
   - **Atualização:** o app checa a release nova pelo tray. É a única conexão de rede do app.
-  - **Assinatura Authenticode:** pela SignPath Foundation, a partir de uma 0.1.x (T064).
+  - **Assinatura Authenticode:** pela SignPath Foundation, a partir de uma 0.1.x (T064). Todos os executáveis que o vpk monta são assinados, inclusive o `Update.exe` e o lançador do zip portátil, em duas passadas do vpk (T-28).
 - **Justificativa:** o Velopack aplica atualizações com deltas pequenos e funciona com o AOT. As releases públicas do GitHub não têm custo nem exigem servidor.
 - **Alternativas consideradas:**
   - **MSIX ou Microsoft Store:** descartado, porque exige certificado e conta paga e restringe o acesso à memória de outros processos.
@@ -245,6 +245,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Negativas:**
     - até a assinatura, o SmartScreen avisa e o Smart App Control bloqueia, o que está explicado no README;
     - o certificado da SignPath sai em nome da SignPath Foundation;
+    - cada release faz dois pedidos de assinatura (binários e Setup.exe), e cada um espera a aprovação manual do mantenedor na SignPath;
     - a versão dos builds da CI é uma pré-release da próxima versão (`X.Y.(Z+1)-ci.<run_number>`, calculada por `.github/scripts/ci-version.ps1` a partir da última tag), abaixo da release seguinte pela ordem SemVer (T-27).
 
 ### ADR-008: Motor do spotter próprio, com estado por id do carro e máquina de estados por lado

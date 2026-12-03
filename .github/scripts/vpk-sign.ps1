@@ -1,0 +1,116 @@
+<#
+.SYNOPSIS
+  Modelo de assinatura do vpk (--signTemplate) para a assinatura em duas passadas com a SignPath.
+
+.DESCRIPTION
+  O vpk chama este script com os arquivos que ele assinaria. A SignPath só assina artefatos enviados
+  pelo GitHub Actions e cada pedido exige aprovação manual, então o vpk não consegue assinar sozinho.
+
+  -Mode collect (1ª passada): copia cada arquivo para <Store>/<sha256>/<nome>. É o que vai para a SignPath.
+  -Mode apply   (2ª passada): troca cada arquivo pela cópia assinada de <Store>/<sha256 do original>/<nome>.
+                              Falha se não houver cópia: o vpk gerou um binário diferente da 1ª passada.
+
+  O Setup.exe é ignorado nos dois modos: ele embute o pacote e só existe depois do vpk pack, então é
+  assinado num segundo pedido à SignPath.
+
+  -DryRun (só no apply) aceita cópias sem assinatura. A CI usa para provar que as duas passadas geram
+  os mesmos binários, sem a SignPath.
+
+.EXAMPLE
+  vpk pack ... --signTemplate "pwsh -NoProfile -File D:\...\vpk-sign.ps1 -Mode collect -Store D:\...\to-sign {{file...}}"
+#>
+[CmdletBinding()]
+param(
+  [ValidateSet('collect', 'apply')]
+  [string] $Mode,
+  [string] $Store,
+  [switch] $DryRun,
+  [switch] $SelfTest,
+  [Parameter(ValueFromRemainingArguments)]
+  [string[]] $Files
+)
+
+$ErrorActionPreference = 'Stop'
+
+function Test-SetupFile([string] $Path) {
+  return [IO.Path]::GetFileName($Path) -like '*-Setup.exe'
+}
+
+function Get-StorePath([string] $StoreDir, [string] $File) {
+  $hash = (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant()
+  return Join-Path (Join-Path $StoreDir $hash) ([IO.Path]::GetFileName($File))
+}
+
+function Invoke-Collect([string] $StoreDir, [string[]] $Paths) {
+  foreach ($f in $Paths) {
+    if (Test-SetupFile $f) { Write-Host "Setup.exe fica para o 2º pedido: $f"; continue }
+    $dest = Get-StorePath $StoreDir $f
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Copy-Item -LiteralPath $f -Destination $dest -Force
+    Write-Host "Para assinar: $f -> $dest"
+  }
+}
+
+function Invoke-Apply([string] $StoreDir, [string[]] $Paths, [bool] $AllowUnsigned) {
+  foreach ($f in $Paths) {
+    if (Test-SetupFile $f) { Write-Host "Setup.exe fica para o 2º pedido: $f"; continue }
+    $src = Get-StorePath $StoreDir $f
+    if (-not (Test-Path -LiteralPath $src)) {
+      throw "Sem cópia assinada para $f (esperada em $src): a 2ª passada do vpk gerou um binário diferente da 1ª."
+    }
+    if (-not $AllowUnsigned) {
+      $status = (Get-AuthenticodeSignature -LiteralPath $src).Status
+      if ($status -ne 'Valid') { throw "A cópia de $f em $src não tem assinatura válida ($status)." }
+    }
+    Copy-Item -LiteralPath $src -Destination $f -Force
+    Write-Host "Assinado: $f"
+  }
+}
+
+if ($SelfTest) {
+  $root = Join-Path ([IO.Path]::GetTempPath()) ("vpk-sign-" + [guid]::NewGuid())
+  $fails = 0
+  function Assert([bool] $ok, [string] $name) {
+    if ($ok) { Write-Host "ok   $name" } else { Write-Host "FAIL $name"; $script:fails++ }
+  }
+  try {
+    $work = New-Item -ItemType Directory -Path (Join-Path $root 'work')
+    $store = Join-Path $root 'store'
+    $app = Join-Path $work 'RaceSpotter.exe'; Set-Content -LiteralPath $app -Value 'app' -NoNewline
+    $upd = Join-Path $work 'Squirrel.exe'; Set-Content -LiteralPath $upd -Value 'update' -NoNewline
+    $setup = Join-Path $work 'RaceSpotter-win-Setup.exe'; Set-Content -LiteralPath $setup -Value 'setup' -NoNewline
+
+    Invoke-Collect $store @($app, $upd, $setup)
+    $appCopy = Get-StorePath $store $app
+    Assert (Test-Path -LiteralPath $appCopy) 'collect copia para <sha256>/<nome>'
+    Assert ((Get-ChildItem -LiteralPath $store -Directory).Count -eq 2) 'collect ignora o Setup.exe'
+
+    # Simula a assinatura: a cópia muda de conteúdo, mas continua na pasta do hash original.
+    Set-Content -LiteralPath $appCopy -Value 'app+assinatura' -NoNewline
+    Invoke-Apply $store @($app, $upd, $setup) $true
+    Assert ((Get-Content -LiteralPath $app -Raw) -eq 'app+assinatura') 'apply troca pelo arquivo da pasta do hash'
+    Assert ((Get-Content -LiteralPath $setup -Raw) -eq 'setup') 'apply ignora o Setup.exe'
+
+    $other = Join-Path $work 'Outro.exe'; Set-Content -LiteralPath $other -Value 'novo' -NoNewline
+    $threw = $false
+    try { Invoke-Apply $store @($other) $true } catch { $threw = $true }
+    Assert $threw 'apply falha sem cópia para o hash'
+
+    Set-Content -LiteralPath $upd -Value 'update' -NoNewline
+    $threw = $false
+    try { Invoke-Apply $store @($upd) $false } catch { $threw = $true }
+    Assert $threw 'apply sem -DryRun falha com cópia sem assinatura'
+  } finally {
+    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+  }
+  if ($fails -gt 0) { throw "$fails caso(s) do self-test falharam." }
+  Write-Host 'Self-test do vpk-sign.ps1 passou.'
+  return
+}
+
+if (-not $Mode -or -not $Store) { throw 'Informe -Mode collect|apply e -Store <pasta>.' }
+if ($DryRun -and $Mode -ne 'apply') { throw '-DryRun só vale com -Mode apply.' }
+$Files = @($Files | Where-Object { $_ })
+if ($Files.Count -eq 0) { throw 'O vpk não passou nenhum arquivo.' }
+
+if ($Mode -eq 'collect') { Invoke-Collect $Store $Files } else { Invoke-Apply $Store $Files $DryRun.IsPresent }

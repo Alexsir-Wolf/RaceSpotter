@@ -95,7 +95,14 @@ jobs:
         run: |
           dotnet tool install -g vpk --version 1.2.161
           Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
-          vpk pack --packId RaceSpotter --packVersion "${{ steps.version.outputs.value }}" --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
+          ./.github/scripts/vpk-sign.ps1 -SelfTest
+          # T-28: ensaio da assinatura em duas passadas, sem a SignPath. A 1ª passada junta os binários que
+          # a release manda assinar; a 2ª precisa achar cada um pelo hash. Se o vpk gerar binários diferentes
+          # entre as passadas, a CI falha aqui, e não na release.
+          ./.github/scripts/vpk-pack.ps1 -Version "${{ steps.version.outputs.value }}" -OutputDir artifacts/pass1 -SignMode collect -Store artifacts/to-sign
+          ./.github/scripts/vpk-pack.ps1 -Version "${{ steps.version.outputs.value }}" -OutputDir artifacts/releases -SignMode apply -Store artifacts/to-sign -DryRun
+          "Binários que a release manda assinar: $((Get-ChildItem artifacts/to-sign -Recurse -File).Name -join ', ')" >> $env:GITHUB_STEP_SUMMARY
+          ./.github/scripts/vpk-verify.ps1 -ReleasesDir artifacts/releases -Version "${{ steps.version.outputs.value }}" -ReportOnly
           "## Instalador" >> $env:GITHUB_STEP_SUMMARY
           Get-ChildItem artifacts/releases -File | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" >> $env:GITHUB_STEP_SUMMARY }
 
