@@ -73,6 +73,14 @@ if ($SelfTest) {
   function Assert([bool] $ok, [string] $name) {
     if ($ok) { Write-Host "ok   $name" } else { Write-Host "FAIL $name"; $script:fails++ }
   }
+  # Roda o script como o vpk roda (pwsh -File ... arquivos); devolve $true se ele falhou.
+  function Test-ScriptFails([string[]] $ScriptArgs) {
+    $exe = (Get-Process -Id $PID).Path
+    # O erro do filho sai no stderr; no PowerShell 5.1, com Stop, isso viraria exceção aqui.
+    $ErrorActionPreference = 'Continue'
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @ScriptArgs 2>&1 | Out-Null
+    return $LASTEXITCODE -ne 0
+  }
   try {
     $work = New-Item -ItemType Directory -Path (Join-Path $root 'work')
     $store = Join-Path $root 'store'
@@ -109,6 +117,19 @@ if ($SelfTest) {
     $threw = $false
     try { Invoke-Apply $store @($upd) $false } catch { $threw = $true }
     Assert $threw 'apply sem -DryRun falha com cópia sem assinatura'
+
+    # Ponto de entrada, como na release e na CI.
+    $entry = New-Item -ItemType Directory -Path (Join-Path $root 'entry')
+    $entryStore = Join-Path $root 'entry-store'
+    $bin = Join-Path $entry 'Update.exe'; Set-Content -LiteralPath $bin -Value 'bin' -NoNewline
+    Assert (-not (Test-ScriptFails @('-Mode', 'collect', '-Store', $entryStore, $bin))) 'script: collect termina sem erro'
+    Assert (Test-Path -LiteralPath (Get-StorePath $entryStore $bin)) 'script: collect grava a cópia'
+    Set-Content -LiteralPath (Get-StorePath $entryStore $bin) -Value 'bin+copia' -NoNewline
+    Assert (Test-ScriptFails @('-Mode', 'apply', '-Store', $entryStore, $bin)) 'script: apply sem -DryRun falha com cópia sem assinatura'
+    Assert ((Get-Content -LiteralPath $bin -Raw) -eq 'bin') 'script: apply que falhou não troca o arquivo'
+    Assert (-not (Test-ScriptFails @('-Mode', 'apply', '-Store', $entryStore, '-DryRun', $bin))) 'script: apply com -DryRun aceita a cópia'
+    Assert ((Get-Content -LiteralPath $bin -Raw) -eq 'bin+copia') 'script: apply com -DryRun troca o arquivo'
+    Assert (Test-ScriptFails @('-Mode', 'collect', '-Store', $entryStore, '-DryRun', $bin)) 'script: -DryRun com collect falha'
   } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
   }

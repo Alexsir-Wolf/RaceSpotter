@@ -63,7 +63,7 @@ if ($SelfTest) {
   function Assert([bool] $ok, [string] $name) {
     if ($ok) { Write-Host "ok   $name" } else { Write-Host "FAIL $name"; $script:fails++ }
   }
-  function Test-Throws([scriptblock] $Block) { try { & $Block; return $false } catch { return $true } }
+  function Test-Throws([scriptblock] $Block) { try { & $Block | Out-Null; return $false } catch { return $true } }
   # Uma DLL do próprio .NET, assinada pela Microsoft, faz o papel de executável assinado.
   $signed = [System.Diagnostics.Process].Assembly.Location
   New-Item -ItemType Directory -Path $root | Out-Null
