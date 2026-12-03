@@ -2,6 +2,7 @@ name: Release
 
 # T063: publicar uma versão = enviar uma tag (ex.: git tag v0.1.0 && git push origin v0.1.0).
 # Gera build AOT, testes, instalador Velopack (com deltas contra a release anterior) e a release no GitHub.
+# Antes da tag, crie docs/notas-de-versao/<versão>.md (ex.: docs/notas-de-versao/0.1.1.md): é o texto da release.
 on:
   push:
     tags: ['v*.*.*']
@@ -47,9 +48,13 @@ jobs:
           dotnet tool install -g vpk --version 1.2.161
           Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
 
+          # Notas da versão: viram o corpo da release no GitHub. Sem o arquivo, a release não sai.
+          $notes = "docs/notas-de-versao/$version.md"
+          if (-not (Test-Path $notes)) { throw "Faltam as notas da versão em $notes." }
+
           # Baixa a release anterior (se houver) para gerar o pacote delta de atualização.
           vpk download github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases
           if ($LASTEXITCODE -ne 0) { Write-Host 'Sem release anterior: só o pacote completo.'; $global:LASTEXITCODE = 0 }
 
-          vpk pack --packId RaceSpotter --packVersion $version --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
+          vpk pack --packId RaceSpotter --packVersion $version --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --releaseNotes $notes --outputDir artifacts/releases
           vpk upload github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases --tag '${{ github.ref_name }}' --releaseName "RaceSpotter $version" --publish
