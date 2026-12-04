@@ -95,7 +95,7 @@ if ($SelfTest) {
     $env:GITHUB_STEP_SUMMARY = $null
     # O erro do filho sai no stderr; no PowerShell 5.1, com Stop, isso viraria exceção aqui.
     $ErrorActionPreference = 'Continue'
-    & $exe @cmd 2>&1 | Out-Null
+    $script:childOutput = (& $exe @cmd 2>&1 | Out-String)
     return $LASTEXITCODE -ne 0
   }
   try {
@@ -125,6 +125,13 @@ if ($SelfTest) {
     Assert (Test-ScriptFails $dir '1.0.4') 'executável alterado depois de assinado (HashMismatch) falha'
 
     Assert (Test-Throws { Get-SignatureRows $dir '9.9.9' }) 'falta o pacote da versão: falha'
+    $exe = (Get-Process -Id $PID).Path
+    $ErrorActionPreference = 'Continue'
+    $out = & $exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -ReleasesDir $dir 2>&1 | Out-String
+    Assert ($LASTEXITCODE -ne 0 -and $out -match 'Informe -ReleasesDir') 'script: sem -Version falha pedindo a versão'
+    $out = & $exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Version '1.0.1' 2>&1 | Out-String
+    Assert ($LASTEXITCODE -ne 0 -and $out -match 'Informe -ReleasesDir') 'script: sem -ReleasesDir falha pedindo a pasta'
+    $ErrorActionPreference = 'Stop'
     Move-Item -LiteralPath (Join-Path $dir 'App-win-Setup.exe') -Destination (Join-Path $root 'setup.bak')
     Assert (Test-Throws { Get-SignatureRows $dir '1.0.1' }) 'falta o Setup.exe: falha'
     Move-Item -LiteralPath (Join-Path $root 'setup.bak') -Destination (Join-Path $dir 'App-win-Setup.exe')

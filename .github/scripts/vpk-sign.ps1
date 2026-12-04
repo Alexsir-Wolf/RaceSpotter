@@ -19,7 +19,8 @@
 .EXAMPLE
   vpk pack ... --signTemplate "pwsh -NoProfile -File D:\...\vpk-sign.ps1 -Mode collect -Store D:\...\to-sign {{file...}}"
 #>
-[CmdletBinding()]
+# Sem parâmetros posicionais: todo argumento sem nome é arquivo do vpk.
+[CmdletBinding(PositionalBinding = $false)]
 param(
   [ValidateSet('collect', 'apply')]
   [string] $Mode,
@@ -78,7 +79,7 @@ if ($SelfTest) {
     $exe = (Get-Process -Id $PID).Path
     # O erro do filho sai no stderr; no PowerShell 5.1, com Stop, isso viraria exceção aqui.
     $ErrorActionPreference = 'Continue'
-    & $exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @ScriptArgs 2>&1 | Out-Null
+    $script:childOutput = (& $exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @ScriptArgs 2>&1 | Out-String)
     return $LASTEXITCODE -ne 0
   }
   try {
@@ -130,6 +131,12 @@ if ($SelfTest) {
     Assert (-not (Test-ScriptFails @('-Mode', 'apply', '-Store', $entryStore, '-DryRun', $bin))) 'script: apply com -DryRun aceita a cópia'
     Assert ((Get-Content -LiteralPath $bin -Raw) -eq 'bin+copia') 'script: apply com -DryRun troca o arquivo'
     Assert (Test-ScriptFails @('-Mode', 'collect', '-Store', $entryStore, '-DryRun', $bin)) 'script: -DryRun com collect falha'
+    # Sem arquivos, a prova das duas passadas passaria em vão.
+    Assert ((Test-ScriptFails @('-Mode', 'collect', '-Store', $entryStore)) -and $childOutput -match 'nenhum arquivo') 'script: collect sem arquivos falha'
+    Assert ((Test-ScriptFails @('-Mode', 'apply', '-Store', $entryStore, '-DryRun')) -and $childOutput -match 'nenhum arquivo') 'script: apply sem arquivos falha'
+    # O arquivo não pode virar o -Store: o erro precisa apontar o parâmetro que falta.
+    Assert ((Test-ScriptFails @('-Mode', 'collect', $bin)) -and $childOutput -match 'Informe -Mode') 'script: sem -Store falha pedindo o -Store'
+    Assert ((Test-ScriptFails @('-Store', $entryStore, $bin)) -and $childOutput -match 'Informe -Mode') 'script: sem -Mode falha pedindo o -Mode'
   } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
   }
@@ -140,6 +147,7 @@ if ($SelfTest) {
 
 if (-not $Mode -or -not $Store) { throw 'Informe -Mode collect|apply e -Store <pasta>.' }
 if ($DryRun -and $Mode -ne 'apply') { throw '-DryRun só vale com -Mode apply.' }
+# Sem argumentos, $Files é $null e @($null) teria um item.
 $Files = @($Files | Where-Object { $_ })
 if ($Files.Count -eq 0) { throw 'O vpk não passou nenhum arquivo.' }
 

@@ -102,7 +102,9 @@ jobs:
           # entre as passadas, a CI falha aqui, e não na release.
           ./.github/scripts/vpk-pack.ps1 -Version "${{ steps.version.outputs.value }}" -OutputDir artifacts/pass1 -SignMode collect -Store artifacts/to-sign
           ./.github/scripts/vpk-pack.ps1 -Version "${{ steps.version.outputs.value }}" -OutputDir artifacts/releases -SignMode apply -Store artifacts/to-sign -DryRun
-          "Binários que a release manda assinar: $((Get-ChildItem artifacts/to-sign -Recurse -File).Name -join ', ')" >> $env:GITHUB_STEP_SUMMARY
+          $toSign = @(Get-ChildItem artifacts/to-sign -Recurse -File)
+          if ($toSign.Count -eq 0) { throw 'A 1ª passada não juntou nenhum binário: o ensaio das duas passadas não provaria nada.' }
+          "Binários que a release manda assinar: $($toSign.Name -join ', ')" >> $env:GITHUB_STEP_SUMMARY
           ./.github/scripts/vpk-verify.ps1 -ReleasesDir artifacts/releases -Version "${{ steps.version.outputs.value }}" -ReportOnly
           "## Instalador" >> $env:GITHUB_STEP_SUMMARY
           Get-ChildItem artifacts/releases -File | ForEach-Object { "- $($_.Name): $([math]::Round($_.Length / 1MB, 1)) MB" >> $env:GITHUB_STEP_SUMMARY }
