@@ -848,7 +848,7 @@ Origem: backlog. Hoje a CI gera a versão `0.1.<run_number>` (ex.: 0.1.21), acim
 #### T-28 — Assinatura de código pela SignPath Foundation
 
 - **Status:** Bloqueado
-- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. Review round 4 bloqueou por R-01 (REVIEW-T-28-2026-12-03-round4)
+- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. O código passou na review (REVIEW-T-28-2026-12-03-round5)
 - **Complexidade:** Média
 - **Depende de:** T-26
 - **Implementa:** RN-36
