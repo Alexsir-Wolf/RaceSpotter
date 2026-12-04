@@ -58,6 +58,17 @@ Feito uma vez, na primeira release depois da T-27 (0.1.1).
 | 23 | Antes da tag, instalar o `RaceSpotter-win-Setup.exe` de um build da CI (versão `0.1.1-ci.N`, mostrada no resumo do run) | Instala e abre no tray |
 | 24 | Publicar a release 0.1.1 e reabrir o app instalado no item 23 | O tray oferece instalar a 0.1.1 e, ao aceitar, o app reinicia nela |
 
+### Assinatura e Smart App Control (CA-32)
+
+Feito na primeira release assinada (T-28), num Windows 11 com o Smart App Control ligado.
+
+| # | Situação | Esperado |
+|---|---|---|
+| 25 | Baixar o `RaceSpotter-win-Setup.exe` da release e ver as propriedades do arquivo, aba **Assinaturas digitais** | Assinatura válida da SignPath Foundation |
+| 26 | Instalar pelo Setup.exe | O Smart App Control não bloqueia; o app abre no tray |
+| 27 | Extrair o zip portátil e abrir o `RaceSpotter.exe` da raiz | Abre sem bloqueio |
+| 28 | Na release seguinte, aceitar a atualização pelo tray | O `Update.exe` aplica a atualização sem bloqueio e o app reinicia na versão nova |
+
 ### Pontos de atenção (o que mais pode dar errado)
 
 - **"Esquerda" e "direita" trocadas:** indica erro na conversão do rumo (`docs/telemetry/lmu.md`). Mande a gravação `.rsrec`.

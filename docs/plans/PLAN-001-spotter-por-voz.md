@@ -848,26 +848,39 @@ Origem: backlog. Hoje a CI gera a versão `0.1.<run_number>` (ex.: 0.1.21), acim
 #### T-28 — Assinatura de código pela SignPath Foundation
 
 - **Status:** Bloqueado
-- **Bloqueio:** aguardando a inscrição e a aprovação do projeto na SignPath Foundation (feitas pelo mantenedor)
+- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. O código passou na review (REVIEW-T-28-2026-12-03-round5)
 - **Complexidade:** Média
 - **Depende de:** T-26
 - **Implementa:** RN-36
 - **Valida:** CA-32
 - **Decisões base:** ADR-007
-- **Portas de mão única:** configuração de permissão — secret `SIGNPATH_API_TOKEN` e certificado da SignPath no `release.yml`
+- **Portas de mão única:** configuração de permissão — secret `SIGNPATH_API_TOKEN`, variável `SIGNPATH_ORGANIZATION_ID` e certificado da SignPath no `release.yml`
 
 **Descrição:**
-Origem: T064. Depois da aprovação, criar o secret `SIGNPATH_API_TOKEN` no repositório e mudar o `release.yml` para:
-- assinar o `RaceSpotter.exe` antes do `vpk pack`;
-- assinar o `Setup.exe` depois.
+Origem: T064. O Smart App Control confere cada executável que roda, não só o instalador. Além do `RaceSpotter.exe`, o vpk monta binários próprios: o `Update.exe` (com o ícone do app), que aplica as atualizações, e o lançador do zip portátil. Sem assinatura neles, o app instala mas não atualiza. As DLLs de terceiros (Skia, HarfBuzz, ANGLE) já vêm assinadas pela Microsoft e pela Avalonia, e o vpk não as reassina.
 
-Em seguida, lançar a 0.1.1 assinada. O README já tem a política de assinatura.
+Como a SignPath só assina artefatos do GitHub Actions, com aprovação manual a cada pedido, o `release.yml` faz dois pedidos por release:
+1. **1ª passada do vpk** (`vpk-sign.ps1 -Mode collect`): junta os binários que o vpk assinaria, por hash, e manda para a SignPath (configuração `binarios`).
+2. **2ª passada do vpk** (`-Mode apply`): o vpk gera os mesmos binários, e cada um é trocado pela cópia assinada antes de entrar no pacote, no zip e no Setup.exe. Se algum não bater pelo hash, a release falha.
+3. **Setup.exe:** ele embute o pacote, então vai num segundo pedido depois do `vpk pack` (configuração `setup`).
+4. **Conferência** (`vpk-verify.ps1`): todos os executáveis do Setup.exe, do zip e do pacote precisam estar com assinatura válida, ou a release não é publicada.
+
+A CI ensaia as duas passadas sem a SignPath (`-DryRun`), provando a cada build que o vpk gera os mesmos binários.
+
+Sem a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`, a release sai sem assinatura, com aviso. Com só um dos dois, ela falha.
+
+**Configuração depois da aprovação (mantenedor):**
+- Na SignPath: projeto `RaceSpotter`, política `release-signing`, o GitHub como Trusted Build System e as configurações de artefato `binarios` e `setup` (arquivos em `.github/signpath/`).
+- No GitHub: instalar o app da SignPath no repositório, criar a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`.
 
 **Critério de aceite (testável):**
-- O `Get-AuthenticodeSignature` mostra `Valid` nos dois binários da release.
+- O `Get-AuthenticodeSignature` mostra `Valid` em todos os executáveis do Setup.exe, do zip portátil e do pacote (`vpk-verify.ps1` no `release.yml`).
+- A CI prova, a cada build, que as duas passadas do vpk geram os mesmos binários.
 - O Smart App Control não bloqueia a instalação.
 
 **Testes a escrever:**
+- *Script:* `vpk-sign.ps1 -SelfTest` (coleta por hash, troca pela cópia, falha sem cópia ou sem assinatura, Setup.exe fora; pelo ponto de entrada, com e sem `-DryRun` e falha sem arquivos).
+- *Script:* `vpk-verify.ps1 -SelfTest` (Setup.exe, zip e só o pacote desta versão; `.exe` e `.dll`; falha com PE sem assinatura ou alterado; `-ReportOnly` não falha; falta de cada container falha).
 - *Manual:* instalar a release num Windows 11 com o Smart App Control ligado (CA-32).
 
 ---
