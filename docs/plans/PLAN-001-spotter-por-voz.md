@@ -86,6 +86,9 @@ graph TD
     T26 --> T27[T-27 Versão da CI]
     T26 --> T28[T-28 Assinatura]
     T22 --> T29[T-29 Desempenho e memória]
+    T19 --> T30[T-30 Polimento das reviews]
+    T25 --> T30
+    T27 --> T30
 ```
 
 ## 5. Fases
@@ -757,7 +760,7 @@ Origem: T053. Textos da UI em pt-BR e en, com troca em tempo real e teste de par
 
 #### T-25 — Fatia de perfis de configuração por jogo
 
-- **Status:** Pendente
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** T-23
 - **Implementa:** RN-26, RN-10
@@ -845,26 +848,39 @@ Origem: backlog. Hoje a CI gera a versão `0.1.<run_number>` (ex.: 0.1.21), acim
 #### T-28 — Assinatura de código pela SignPath Foundation
 
 - **Status:** Bloqueado
-- **Bloqueio:** aguardando a inscrição e a aprovação do projeto na SignPath Foundation (feitas pelo mantenedor)
+- **Bloqueio:** inscrição na SignPath Foundation enviada em 03/12/2026; falta a aprovação. Depois dela, o mantenedor faz a configuração na SignPath e no GitHub (passos abaixo) e lança a primeira release assinada. O código passou na review (REVIEW-T-28-2026-12-03-round5)
 - **Complexidade:** Média
 - **Depende de:** T-26
 - **Implementa:** RN-36
 - **Valida:** CA-32
 - **Decisões base:** ADR-007
-- **Portas de mão única:** configuração de permissão — secret `SIGNPATH_API_TOKEN` e certificado da SignPath no `release.yml`
+- **Portas de mão única:** configuração de permissão — secret `SIGNPATH_API_TOKEN`, variável `SIGNPATH_ORGANIZATION_ID` e certificado da SignPath no `release.yml`
 
 **Descrição:**
-Origem: T064. Depois da aprovação, criar o secret `SIGNPATH_API_TOKEN` no repositório e mudar o `release.yml` para:
-- assinar o `RaceSpotter.exe` antes do `vpk pack`;
-- assinar o `Setup.exe` depois.
+Origem: T064. O Smart App Control confere cada executável que roda, não só o instalador. Além do `RaceSpotter.exe`, o vpk monta binários próprios: o `Update.exe` (com o ícone do app), que aplica as atualizações, e o lançador do zip portátil. Sem assinatura neles, o app instala mas não atualiza. As DLLs de terceiros (Skia, HarfBuzz, ANGLE) já vêm assinadas pela Microsoft e pela Avalonia, e o vpk não as reassina.
 
-Em seguida, lançar a 0.1.1 assinada. O README já tem a política de assinatura.
+Como a SignPath só assina artefatos do GitHub Actions, com aprovação manual a cada pedido, o `release.yml` faz dois pedidos por release:
+1. **1ª passada do vpk** (`vpk-sign.ps1 -Mode collect`): junta os binários que o vpk assinaria, por hash, e manda para a SignPath (configuração `binarios`).
+2. **2ª passada do vpk** (`-Mode apply`): o vpk gera os mesmos binários, e cada um é trocado pela cópia assinada antes de entrar no pacote, no zip e no Setup.exe. Se algum não bater pelo hash, a release falha.
+3. **Setup.exe:** ele embute o pacote, então vai num segundo pedido depois do `vpk pack` (configuração `setup`).
+4. **Conferência** (`vpk-verify.ps1`): todos os executáveis do Setup.exe, do zip e do pacote precisam estar com assinatura válida, ou a release não é publicada.
+
+A CI ensaia as duas passadas sem a SignPath (`-DryRun`), provando a cada build que o vpk gera os mesmos binários.
+
+Sem a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`, a release sai sem assinatura, com aviso. Com só um dos dois, ela falha.
+
+**Configuração depois da aprovação (mantenedor):**
+- Na SignPath: projeto `RaceSpotter`, política `release-signing`, o GitHub como Trusted Build System e as configurações de artefato `binarios` e `setup` (arquivos em `.github/signpath/`).
+- No GitHub: instalar o app da SignPath no repositório, criar a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`.
 
 **Critério de aceite (testável):**
-- O `Get-AuthenticodeSignature` mostra `Valid` nos dois binários da release.
+- O `Get-AuthenticodeSignature` mostra `Valid` em todos os executáveis do Setup.exe, do zip portátil e do pacote (`vpk-verify.ps1` no `release.yml`).
+- A CI prova, a cada build, que as duas passadas do vpk geram os mesmos binários.
 - O Smart App Control não bloqueia a instalação.
 
 **Testes a escrever:**
+- *Script:* `vpk-sign.ps1 -SelfTest` (coleta por hash, troca pela cópia, falha sem cópia ou sem assinatura, Setup.exe fora; pelo ponto de entrada, com e sem `-DryRun` e falha sem arquivos).
+- *Script:* `vpk-verify.ps1 -SelfTest` (Setup.exe, zip e só o pacote desta versão; `.exe` e `.dll`; falha com PE sem assinatura ou alterado; `-ReportOnly` não falha; falta de cada container falha).
 - *Manual:* instalar a release num Windows 11 com o Smart App Control ligado (CA-32).
 
 ---
@@ -899,6 +915,34 @@ O que fazer:
 
 ---
 
+#### T-30 — Polimento das sugestões das reviews da T-19, T-25 e T-27
+
+- **Status:** Concluído
+- **Complexidade:** Baixa
+- **Depende de:** T-19, T-25, T-27
+- **Implementa:** RN-26, RN-29, RN-28
+- **Valida:** CA-29, CA-30, CA-27
+- **Decisões base:** ADR-006, ADR-007
+- **Telas:** UI-04 (perfil), UI-06 (dispositivoRemovido)
+- **Portas de mão única:** nenhuma
+
+**Descrição:**
+Origem: sugestões das reviews (`REVIEW-T-19-*`, `REVIEW-T-25-*`, `REVIEW-T-27-*`). O que a fatia cobre:
+- no seletor de perfil da página Spotter, marcar os jogos que ainda não têm adaptador ("em breve");
+- atualizar a página aberta quando o jogo conectado muda (dica "Este é o jogo conectado") e quando o dispositivo de saída escolhido some ou volta (aviso de UI-06.dispositivoRemovido);
+- na versão dos builds da CI, aceitar como base só tags no formato `vX.Y.Z`.
+
+**Critério de aceite (testável):**
+- O seletor de perfil indica quais jogos ainda não estão disponíveis.
+- Com a página Spotter ou Áudio e rádio aberta, a dica do jogo conectado e o aviso de dispositivo indisponível acompanham a mudança sem trocar de página.
+- Uma tag fora do formato `vX.Y.Z` (ex.: `v2`, `v1.0.0+build`) não vira a base da versão da CI.
+
+**Testes a escrever:**
+- *Unit:* opções do seletor de perfil (disponível, conectado) e a decisão de remontar a página quando o estado muda.
+- *Script:* casos novos no `-SelfTest` do `ci-version.ps1`.
+
+---
+
 ## 6. Testes transversais
 
 - [x] **Roteiro manual no LMU:** 18 itens aprovados em 2026-12-01.
@@ -916,10 +960,10 @@ O que fazer:
 - [ ] Depois de **T-14**: teste manual abrindo o RaceSpotter com o LMU no menu.
 - [ ] Na primeira release depois de **T-27** (0.1.1): itens 23 e 24 do roteiro manual, atualizando um build da CI para a release.
 - [ ] Depois de **T-19**: itens 19 a 22 do roteiro manual (`docs/testes/manual.md`), com um headset diferente do padrão do Windows.
-- [ ] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual.
+- [x] Antes de **T-25**: responder à questão em aberto sobre o perfil automático ou manual (respondida: automático).
 - [ ] Depois de **T-28**: conferir a assinatura dos binários antes de anunciar a release.
 - [ ] Antes de começar **T-10**, **T-11** ou **T-12**: confirmar a fonte oficial do layout e a licença dela.
 
 ## 9. Questões em aberto
 
-- [ ] O perfil é escolhido sozinho pelo jogo conectado ou também pode ser escolhido à mão? — *responsável: Alexsir-Wolf* — *bloqueia: T-25*
+- [x] O perfil é escolhido sozinho pelo jogo conectado ou também pode ser escolhido à mão? — *responsável: Alexsir-Wolf* — *bloqueia: T-25*. **Resposta (2026-12-02):** automático. Cada jogo tem o próprio perfil, aplicado ao conectar; a página Spotter edita o perfil do jogo escolhido nela.

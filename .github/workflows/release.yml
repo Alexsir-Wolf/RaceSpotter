@@ -2,12 +2,15 @@ name: Release
 
 # T063: publicar uma versão = enviar uma tag (ex.: git tag v0.1.0 && git push origin v0.1.0).
 # Gera build AOT, testes, instalador Velopack (com deltas contra a release anterior) e a release no GitHub.
+# Antes da tag, crie docs/notas-de-versao/<versão>.md (ex.: docs/notas-de-versao/0.1.1.md): é o texto da release.
 on:
   push:
     tags: ['v*.*.*']
 
 permissions:
   contents: write
+  # A action da SignPath lê os dados do job e baixa o artefato com o GITHUB_TOKEN.
+  actions: read
 
 env:
   DOTNET_NOLOGO: true
@@ -37,19 +40,120 @@ jobs:
       - name: Publicar app (NativeAOT)
         run: dotnet publish src/RaceSpotter.App/RaceSpotter.App.csproj -c Release -r win-x64 -o artifacts/publish/app -p:Version=${{ steps.version.outputs.value }}
 
-      - name: Instalador e release (Velopack)
+      # T-28: assinatura pela SignPath Foundation. Liga quando existirem a variável SIGNPATH_ORGANIZATION_ID
+      # e o secret SIGNPATH_API_TOKEN; sem os dois, a release sai sem assinatura, com aviso.
+      - name: Assinatura configurada?
+        id: signing
+        shell: pwsh
+        env:
+          ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+        run: |
+          if ($env:ORG -and $env:TOKEN) { 'enabled=true' >> $env:GITHUB_OUTPUT }
+          elseif ($env:ORG -or $env:TOKEN) { throw 'Assinatura pela metade: defina a variável SIGNPATH_ORGANIZATION_ID e o secret SIGNPATH_API_TOKEN.' }
+          else {
+            'enabled=false' >> $env:GITHUB_OUTPUT
+            Write-Host '::warning::SignPath não configurada: esta release sai sem assinatura e o Smart App Control vai bloqueá-la.'
+          }
+
+      - name: Preparar o empacotamento
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
+          # Notas da versão: viram o corpo da release no GitHub. Sem o arquivo, a release não sai.
+          $notes = 'docs/notas-de-versao/${{ steps.version.outputs.value }}.md'
+          if (-not (Test-Path $notes)) { throw "Faltam as notas da versão em $notes." }
+
+      # 1º pedido à SignPath: os binários que o vpk monta (RaceSpotter.exe, Update.exe com o ícone e o
+      # lançador do zip portátil). Os de terceiros já vêm assinados e o vpk não os passa adiante.
+      - name: Juntar os binários para assinar (1ª passada do vpk)
+        if: steps.signing.outputs.enabled == 'true'
+        shell: pwsh
+        run: ./.github/scripts/vpk-pack.ps1 -Version '${{ steps.version.outputs.value }}' -Notes 'docs/notas-de-versao/${{ steps.version.outputs.value }}.md' -OutputDir artifacts/pass1 -SignMode collect -Store artifacts/to-sign
+
+      - name: Enviar os binários para a SignPath
+        if: steps.signing.outputs.enabled == 'true'
+        id: upload-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: assinar-binarios
+          path: artifacts/to-sign
+          if-no-files-found: error
+          retention-days: 1
+
+      # Cada pedido espera a aprovação manual do mantenedor na SignPath (até 30 min).
+      - name: Assinar os binários (SignPath, pedido 1 de 2)
+        if: steps.signing.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: RaceSpotter
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: binarios
+          github-artifact-id: ${{ steps.upload-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: artifacts/signed
+
+      - name: Empacotar (Velopack)
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $version = '${{ steps.version.outputs.value }}'
-          $repo = 'https://github.com/${{ github.repository }}'
-          dotnet tool install -g vpk --version 1.2.161
-          Remove-Item artifacts/publish/app/*.pdb -ErrorAction SilentlyContinue
-
           # Baixa a release anterior (se houver) para gerar o pacote delta de atualização.
-          vpk download github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases
+          vpk download github --repoUrl 'https://github.com/${{ github.repository }}' --token $env:GH_TOKEN --outputDir artifacts/releases
           if ($LASTEXITCODE -ne 0) { Write-Host 'Sem release anterior: só o pacote completo.'; $global:LASTEXITCODE = 0 }
 
-          vpk pack --packId RaceSpotter --packVersion $version --packTitle RaceSpotter --packDir artifacts/publish/app --mainExe RaceSpotter.exe --icon assets/icons/ico/racespotter.ico --outputDir artifacts/releases
-          vpk upload github --repoUrl $repo --token $env:GH_TOKEN --outputDir artifacts/releases --tag '${{ github.ref_name }}' --releaseName "RaceSpotter $version" --publish
+          $pack = @{ Version = $version; Notes = "docs/notas-de-versao/$version.md"; OutputDir = 'artifacts/releases' }
+          # 2ª passada: troca cada binário pela cópia assinada antes de montar o pacote, o zip e o Setup.exe.
+          if ('${{ steps.signing.outputs.enabled }}' -eq 'true') { $pack += @{ SignMode = 'apply'; Store = 'artifacts/signed' } }
+          ./.github/scripts/vpk-pack.ps1 @pack
+
+      # 2º pedido: o Setup.exe embute o pacote, então só pode ser assinado depois do vpk pack.
+      - name: Enviar o Setup.exe para a SignPath
+        if: steps.signing.outputs.enabled == 'true'
+        id: upload-setup
+        uses: actions/upload-artifact@v4
+        with:
+          name: assinar-setup
+          path: artifacts/releases/RaceSpotter-win-Setup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Assinar o Setup.exe (SignPath, pedido 2 de 2)
+        if: steps.signing.outputs.enabled == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: RaceSpotter
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: setup
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: artifacts/setup-signed
+
+      # Nada foi publicado até aqui: se a assinatura falhar ou a aprovação expirar, a release não sai.
+      # Sem a SignPath, só mostra a tabela no resumo do run.
+      - name: Conferir as assinaturas
+        shell: pwsh
+        run: |
+          $verify = @{ ReleasesDir = 'artifacts/releases'; Version = '${{ steps.version.outputs.value }}' }
+          if ('${{ steps.signing.outputs.enabled }}' -eq 'true') {
+            Copy-Item artifacts/setup-signed/RaceSpotter-win-Setup.exe artifacts/releases/RaceSpotter-win-Setup.exe -Force
+          } else {
+            $verify.ReportOnly = $true
+          }
+          ./.github/scripts/vpk-verify.ps1 @verify
+
+      - name: Publicar a release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = '${{ steps.version.outputs.value }}'
+          vpk upload github --repoUrl 'https://github.com/${{ github.repository }}' --token $env:GH_TOKEN --outputDir artifacts/releases --tag '${{ github.ref_name }}' --releaseName "RaceSpotter $version" --publish

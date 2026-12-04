@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using RaceSpotter.App.Pages;
 using RaceSpotter.App.Ui;
 using RaceSpotter.Runtime;
+using RaceSpotter.Telemetry;
 using static RaceSpotter.Localization.UiText;
 
 namespace RaceSpotter.App;
@@ -25,11 +26,16 @@ internal sealed class SettingsWindow : Window
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private DashboardPage? _dashboard;
     private int _section;
+    private GameId _profileGame;
+    private SettingsPageState _shownState;
 
     public SettingsWindow(SpotterService service, SettingsController settings, int section = 0)
     {
         _service = service;
         _settings = settings;
+
+        // Começa no perfil do jogo conectado; sem jogo, no do LMU (RN-26).
+        _profileGame = service.ActiveProfileGame is GameId.None ? GameId.LeMansUltimate : service.ActiveProfileGame;
 
         Title = "RaceSpotter";
         Width = 1180;
@@ -56,7 +62,11 @@ internal sealed class SettingsWindow : Window
         root.Children.Add(_content);
         Content = root;
 
-        _refresh.Tick += (_, _) => _dashboard?.Refresh();
+        _refresh.Tick += (_, _) =>
+        {
+            _dashboard?.Refresh();
+            RefreshLivePage();
+        };
         LanguageChanged += OnLanguageChanged;
         _service.PacksLoaded += OnPacksLoaded;
         Opened += (_, _) => _refresh.Start();
@@ -126,15 +136,32 @@ internal sealed class SettingsWindow : Window
         }
     }
 
+    private SettingsPageState CurrentState() => new(_service.ActiveProfileGame, _service.AudioDeviceMissing);
+
+    /// <summary>Remonta a página Spotter ou Áudio e rádio aberta quando o que ela mostra muda no serviço (T-30).</summary>
+    private void RefreshLivePage()
+    {
+        var now = CurrentState();
+        if ((_section == 2 && now.ChangesSpotterPage(_shownState)) || (_section == 4 && now.ChangesAudioPage(_shownState)))
+        {
+            Show(_section);
+        }
+    }
+
     private void Show(int section)
     {
         _section = section;
+        _shownState = CurrentState();
         _dashboard = null;
         _content.Content = section switch
         {
             0 => (_dashboard = new DashboardPage(_service, _settings)).View,
             1 => SettingsPages.Games(_settings),
-            2 => SettingsPages.Spotter(_settings, () => Show(2)),
+            2 => SettingsPages.Spotter(_settings, _service, _profileGame, game =>
+            {
+                _profileGame = game;
+                Show(2);
+            }),
             3 => SettingsPages.Voice(_settings, _service, () => Show(3)),
             _ => SettingsPages.Audio(_settings, _service, () => Show(4)),
         };

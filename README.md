@@ -43,10 +43,16 @@ Avisa carro ao lado, três lado a lado e pista livre, como o spotter no rádio d
 
 ### Aviso do Windows (app sem assinatura digital)
 
-As primeiras versões saem **sem assinatura digital** (Authenticode). Já pedimos a assinatura gratuita para projetos open source da [SignPath Foundation](https://signpath.org) (veja a [política de assinatura](#política-de-assinatura-de-código)). Enquanto ela não sai, o Windows pode reagir de duas formas:
+As primeiras versões saem **sem assinatura digital** (Authenticode). Já pedimos a assinatura gratuita para projetos open source da [SignPath Foundation](https://signpath.org) (veja a [política de assinatura](#política-de-assinatura-de-código-code-signing-policy)). Enquanto ela não sai, o Windows pode reagir de duas formas:
 
 - **SmartScreen:** aparece "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
 - **Controle Inteligente de Aplicativos** (Smart App Control), que vem ligado em algumas instalações novas do Windows 11: ele bloqueia apps sem assinatura e não oferece opção de liberar. Para usar o RaceSpotter, é preciso desligá-lo em **Segurança do Windows → Controle de aplicativos e do navegador**. No Windows, essa escolha é definitiva: depois de desligado, ele não volta a ser ligado.
+
+### Desinstalar
+
+- **Instalado pelo `Setup.exe`:** em **Configurações → Aplicativos → Aplicativos instalados**, procure **RaceSpotter** e clique em **Desinstalar**.
+- **Zip portátil:** feche o app pelo tray e apague a pasta.
+- **Configurações:** ficam em `%AppData%\RaceSpotter`. Apague essa pasta se quiser remover tudo.
 
 Quer conferir o que está rodando? Todo instalador é gerado pelo GitHub Actions direto deste código ([workflow de release](.github/workflows/release.yml)), e você pode compilar o app você mesmo (veja [Para desenvolvedores](#para-desenvolvedores)).
 
@@ -87,7 +93,7 @@ O app aceita **pacotes de voz** (`.rspack`) gravados por pessoas ou gerados por 
 - [ ] Automobilista 2, Assetto Corsa Competizione e iRacing
 - [ ] Mensagens de corrida: tempo de volta, posição, bandeiras, combustível ([backlog](docs/backlog.md))
 - [x] Escolha do dispositivo de áudio
-- [ ] Perfis por jogo
+- [x] Perfis por jogo
 
 ## Para desenvolvedores
 
@@ -133,9 +139,11 @@ Correções, novos jogos, vozes e traduções são bem-vindos.
 - **Novo jogo?** Os adaptadores usam só a documentação e os SDKs oficiais de cada jogo. Cada adaptador entra com testes de 0 B no `Read` e no `Map` e com um benchmark em `tests/RaceSpotter.Benchmarks`; o `AllocationGuardTests` falha na CI se o adaptador não estiver registrado nele ou se o benchmark registrado não existir.
 - **Nova voz ou idioma?** Comece pelo [catálogo de frases](catalog/spotter.json) e pelo [guia de gravação](docs/voice-packs/gravacao.md).
 
-## Política de assinatura de código
+## Política de assinatura de código (Code signing policy)
 
-Assinatura de código gratuita fornecida pela [SignPath.io](https://about.signpath.io), com certificado da [SignPath Foundation](https://signpath.org). Até a aprovação, as versões saem sem assinatura.
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Assinatura de código gratuita fornecida pela SignPath.io, com certificado da SignPath Foundation. Até a aprovação, as versões saem sem assinatura.
 
 - **Só o que sai deste repositório é assinado:** os binários são compilados pelo GitHub Actions a partir do código público, nunca numa máquina pessoal.
 - **Papéis:**

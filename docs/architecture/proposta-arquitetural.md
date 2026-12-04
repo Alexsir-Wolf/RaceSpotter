@@ -214,7 +214,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Interface:** Avalonia 12, com a árvore visual montada em C#, sem XAML e sem bindings por reflexão.
   - **Tray como principal:** mostra o status e tem ligar/desligar, testar voz, silenciar por 10 minutos, abrir as configurações e sair.
   - **Janela de configurações:** Painel com radar ao vivo, Jogos, Spotter, Voz e idioma, Áudio e rádio. É descartada ao fechar.
-  - **Configurações:** em `%APPDATA%\RaceSpotter\settings.json`, com JSON source-gen e gravação atômica 600 ms depois da última mudança.
+  - **Configurações:** em `%APPDATA%\RaceSpotter\settings.json`, com JSON source-gen e gravação atômica 600 ms depois da última mudança. No formato 2 (T-25), as configurações do spotter ficam num perfil por jogo, aplicado quando o jogo conecta (RN-26); o arquivo da 0.1.0 (formato 1) é migrado ao carregar, com os valores dele virando o perfil do LMU.
   - **Textos da UI:** em pt-BR e en, com troca em tempo real.
 - **Justificativa:** o XAML compilado e os bindings dependem de reflexão, o que quebra ou incha o build AOT. Durante a corrida, o usuário não olha a janela.
 - **Alternativas consideradas:**
@@ -234,7 +234,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Empacotamento:** Velopack gera o `Setup.exe` (sem admin), o zip portátil e o feed de atualização.
   - **Release:** a tag `vX.Y.Z` dispara o `release.yml`, que publica a release no GitHub.
   - **Atualização:** o app checa a release nova pelo tray. É a única conexão de rede do app.
-  - **Assinatura Authenticode:** pela SignPath Foundation, a partir de uma 0.1.x (T064).
+  - **Assinatura Authenticode:** pela SignPath Foundation, a partir de uma 0.1.x (T064). Todos os executáveis que o vpk monta são assinados, inclusive o `Update.exe` e o lançador do zip portátil, em duas passadas do vpk (T-28).
 - **Justificativa:** o Velopack aplica atualizações com deltas pequenos e funciona com o AOT. As releases públicas do GitHub não têm custo nem exigem servidor.
 - **Alternativas consideradas:**
   - **MSIX ou Microsoft Store:** descartado, porque exige certificado e conta paga e restringe o acesso à memória de outros processos.
@@ -245,6 +245,7 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Negativas:**
     - até a assinatura, o SmartScreen avisa e o Smart App Control bloqueia, o que está explicado no README;
     - o certificado da SignPath sai em nome da SignPath Foundation;
+    - cada release faz dois pedidos de assinatura (binários e Setup.exe), e cada um espera a aprovação manual do mantenedor na SignPath;
     - a versão dos builds da CI é uma pré-release da próxima versão (`X.Y.(Z+1)-ci.<run_number>`, calculada por `.github/scripts/ci-version.ps1` a partir da última tag), abaixo da release seguinte pela ordem SemVer (T-27).
 
 ### ADR-008: Motor do spotter próprio, com estado por id do carro e máquina de estados por lado
@@ -437,9 +438,6 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 - **Memória depois de abrir a janela (cerca de 265 MB):**
   - **Quando vira problema:** fere o RNF-04 se o usuário abrir a janela antes de correr.
   - **Como pagar:** liberar a árvore visual e os recursos do Skia ao fechar, e medir partindo só do tray.
-- **Configuração global, sem perfil por jogo (T052):**
-  - **Quando vira problema:** quando houver o segundo jogo, com carros de outro tamanho.
-  - **Como pagar:** guardar perfis por `GameId` no `settings.json`.
 
 ---
 
