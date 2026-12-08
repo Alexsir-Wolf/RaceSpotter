@@ -888,7 +888,7 @@ Sem a variável `SIGNPATH_ORGANIZATION_ID` e o secret `SIGNPATH_API_TOKEN`, a re
 #### T-29 — Medir o desempenho e reduzir a memória depois de abrir a janela
 
 - **Status:** Bloqueado
-- **Bloqueio:** falta a medição com o jogo rodando na máquina de referência (roteiro em `docs/testes/desempenho.md`); o código da liberação de memória e o script de medição já estão na branch `task/PLAN-001-T-29`
+- **Bloqueio:** falta a medição com o jogo rodando na máquina de referência (roteiro em `docs/testes/desempenho.md`). O Controle Inteligente de Aplicativos dessa máquina não deixa instalar nem abrir o app sem assinatura, então a medição depende da T-28 (ou de outra máquina com o LMU). O código da liberação de memória e o script de medição já estão na branch `task/PLAN-001-T-29`
 - **Complexidade:** Média
 - **Depende de:** T-22
 - **Implementa:** RN-30, RN-32, RN-33, RN-35

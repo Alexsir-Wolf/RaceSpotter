@@ -196,7 +196,7 @@ internal sealed class App : Application
         _window.Closed += (_, _) =>
         {
             _window = null;
-            MemoryTrim.AfterWindowClosed(); // RN-33: devolve a memória da janela ao Windows (T-29)
+            MemoryTrim.AfterWindowClosed(() => _service?.Status.Connected == true); // RN-33 sem pausar a sessão (T-29, ADR-002)
         };
         _window.Show();
         Dispatcher.UIThread.Post(() => _window?.Activate());
