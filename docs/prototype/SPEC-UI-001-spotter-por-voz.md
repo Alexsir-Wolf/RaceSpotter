@@ -12,6 +12,8 @@
 > **Data:** 2026-12-01
 > **Status:** Em revisão
 
+> As mensagens de corrida (PRD-002) acrescentam a página Corrida (UI-07) e estados novos no Painel e em Voz e idioma: ver `SPEC-UI-002-mensagens-de-corrida.md`.
+
 ---
 
 ## 1. Contexto de interface
@@ -126,6 +128,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Sem histórico | `UI-02.semHistorico` | Nenhum aviso ainda | "Nenhum aviso ainda." | Código |
 | Aguardando sessão | `UI-02.aguardandoSessao` | Jogo no menu, memória zerada | Linha de status "Jogo aberto, aguardando sessão", sem "0 Hz", e ponto cinza. O cartão "Desempenho" continua mostrando a frequência, como em "Aguardando um jogo" | Código (T-14) |
 | Layout incompatível | `UI-02.layoutIncompativel` | Tamanho ou dados do layout não batem | Ponto e texto vermelhos: "Le Mans Ultimate: versão do jogo incompatível. Verifique se há atualização do RaceSpotter." O tray mostra o mesmo texto | Código (T-13) |
+| Histórico com corrida | `UI-02.historicoCorrida` | Mensagem de corrida falada (PRD-002) | Ver SPEC-UI-002 | Derivado do PRD-002 (RN-56) |
 
 **Elementos principais:**
 - Cabeçalho com título, status e o interruptor "Spotter ativo".
@@ -215,6 +218,7 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Padrão | `UI-05.default` | Há pacotes | Lista de pacotes, com o escolhido em destaque | Código e captura |
 | Sem pacotes | `UI-05.semPacotes` | Nenhum `.rspack` encontrado | "Nenhum pacote encontrado. Coloque arquivos .rspack em: {pastas}" | Código |
 | Pacote inválido | `UI-05.pacoteInvalido` | Pacote rejeitado na validação | Indicação do pacote rejeitado e do que falta | **Derivado do PRD (CA-15), não implementado na tela** |
+| Voz reserva na corrida | `UI-05.vozReservaCorrida` | Pacote sem as frases de corrida (PRD-002) | Ver SPEC-UI-002 | Derivado do PRD-002 (RN-44) |
 
 ---
 

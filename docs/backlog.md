@@ -4,6 +4,8 @@ Ideias aprovadas que ainda não viraram PRD. Cada uma entra no pipeline (PRD →
 
 ## PRD-002: mensagens de corrida (proposta)
 
+> Virou o [PRD-002](prds/PRD-002-mensagens-de-corrida.md) em 2026-12-08, só para o Le Mans Ultimate. A tabela abaixo fica como registro da ideia.
+
 O RaceSpotter passaria a falar também sobre a corrida, e não só sobre o carro ao lado, como o rádio do próprio jogo faz. As frases e as vozes seriam nossas, porque os áudios dos jogos não podem ser reutilizados.
 
 | Categoria | Exemplos | Dado no LMU (`LMU_Data`) |

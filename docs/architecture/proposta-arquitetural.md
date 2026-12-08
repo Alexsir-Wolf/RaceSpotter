@@ -266,6 +266,38 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
   - **Positivas:** comportamento determinístico e testável por replay.
   - **Negativas:** as dimensões do carro não vêm do LMU, que usa o padrão de 4,5 × 1,8 m. Os ajustes por categoria ficam com o usuário.
 
+### ADR-009: Mensagens de corrida na thread de telemetria, como falas de vários clipes no mixer
+
+- **Contexto:** o PRD-002 acrescenta mensagens de corrida com números ("1 minuto, 32 e 4. Três décimos mais lento"). Elas não podem atrasar o spotter nem alocar no caminho da telemetria (RN-30, RN-34, ADR-002). A ADR-005 só cobre frase fixa: um clipe por aviso. Além disso, hoje o mixer guarda as falas normais numa fila e as toca depois de um aviso do spotter. Uma mensagem de vários clipes seguiria tocando pela metade depois da interrupção, contra a RN-42.
+- **Decisão:**
+  - **Dados de corrida:** o adaptador preenche, além do `TelemetryFrame`, um `RaceFrame` pré-alocado no Core. Ele traz a sessão (tipo, fase, bandeiras por setor, safety car, tempo restante, voltas máximas), o jogador (voltas, última e melhor volta, posição, combustível, energia, limitador, pit, bandeira do carro) e, por carro, posição, classe, tempo e voltas atrás do líder. A classe vira um id inteiro por sessão, sem `string`. Só é preenchido quando o scoring do jogo muda (no LMU, pelo tempo de scoring), não a cada frame.
+  - **Detector de eventos (`RaceEventDetector`, no Core):** roda na thread de telemetria, **depois** de o spotter enfileirar o aviso do frame, e só quando o `RaceFrame` mudou. Compara com o estado anterior e escreve `RaceEvent` (struct) num buffer pré-alocado. Posição e gap na classe, média de consumo e debounce de um frame (RN-37) também ficam aqui. É código puro, testável por replay `.rsrec`, sem alocação.
+  - **Agendador (`RaceMessageScheduler`, no Runtime, mesma thread):** aplica as chaves de configuração e as regras por sessão (RN-38, RN-41) e guarda as mensagens pendentes num array fixo, com prioridade, validade de 5 s e substituição por tipo (RN-42, RN-43). Só libera uma mensagem quando nenhum lado está anunciado no `SpotterEngine` e o mixer está sem fala normal tocando. Assim a fila de prioridades fica fora da thread de áudio.
+  - **Fala de vários clipes no mixer:** o mixer ganha a fala composta (`Utterance`): até 16 clipes já decodificados, tocados em sequência, sem bipe entre eles. As falas vêm de um pool pré-alocado e passam pela `SpscQueue` como índice. Um aviso do spotter descarta a fala composta inteira, inclusive os clipes que faltavam, e também as falas compostas na fila. A fila das falas normais de um clipe (rádio ligado, teste de voz) não muda (RN-16).
+  - **Leitor de números (no Localization):** um por idioma (pt-BR e en). Converte o valor numa sequência de **ids** de frase, escrita num `Span` do chamador, sem `string`. As chaves do catálogo viram ids inteiros ao carregar o pacote. Em pt-BR, os números de 0 a 99 são clipes inteiros ("trinta e dois", não "trinta" + "e" + "dois"), com a forma feminina dos terminados em 1 e 2 ("uma", "duas", "vinte e uma"). Também há clipes para 100 a 104 e para os conectores ("minuto", "minutos", "décimos", "P", "na classe", "mais lento"...). Em inglês, o mesmo esquema, sem gênero.
+  - **Voz das mensagens de corrida:** resolvida ao carregar o pacote (como na ADR-005). Se o pacote escolhido cobre todas as chaves `race.*` e de números, ele é usado. Se falta qualquer uma, todas as mensagens de corrida usam a tabela do pacote oficial do mesmo idioma, carregado junto (RN-44). Nunca se misturam vozes numa mensagem.
+  - **Configurações:** as chaves das categorias são lidas pela thread de telemetria num snapshot imutável trocado por `Volatile` quando o usuário muda algo, como já acontece com as opções do spotter.
+- **Justificativa:**
+  - Na thread de telemetria, o detector vê o mesmo frame e o mesmo estado do spotter sem cópia nem trava. Rodando só quando o scoring muda, o custo por frame é desprezível perto do `engine.Update` (0,6 µs).
+  - A regra "não começa com carro ao lado" depende do estado do spotter, que só a thread de telemetria tem sem sincronização.
+  - Encadear clipes já decodificados não copia amostras e mantém a interrupção em ≤ 10 ms (RN-30). O mixer só ganha a noção de "fala composta"; prioridade e validade ficam fora da thread de áudio.
+  - Números de 0 a 99 inteiros soam melhor que número montado de dezena + "e" + unidade, e custam poucos clipes (~120 por idioma, cerca de 100 KB em Opus).
+- **Alternativas consideradas:**
+  - **Detector numa thread própria, com snapshot do scoring:** descartado. Exige copiar o scoring entre threads e sincronizar com o estado do spotter, só para tirar microssegundos de uma thread que tem folga.
+  - **Montar o PCM da frase inteira num buffer e tocar como um clipe:** descartado. Copia centenas de KB por mensagem na thread de telemetria e exige um pool de buffers com dono compartilhado entre threads.
+  - **Prioridade e validade dentro do mixer:** descartado. Leva regra de negócio para a thread de áudio, que tem o prazo mais apertado do app.
+  - **Frases inteiras pré-geradas por valor** ("1 minuto, 32 e 4" como um clipe): inviável pela quantidade de combinações.
+  - **Reserva por frase (RN-14) nas mensagens de corrida:** descartada pela RN-44, porque misturaria vozes no meio da frase.
+- **Consequências:**
+  - **Positivas:**
+    - o caminho do spotter não muda, e o detector, o agendador e o leitor de números são testáveis sem jogo e sem áudio;
+    - o `RaceFrame` é genérico, e os adaptadores do AMS2, do ACC e do iRacing só precisam preenchê-lo;
+    - a guarda de alocação passa a cobrir também o detector e o agendador.
+  - **Negativas:**
+    - frase concatenada pode soar picotada; os clipes de números precisam ser gerados e normalizados com cuidado no PackTool, e conferidos de ouvido;
+    - o pacote oficial do idioma fica carregado junto quando o pacote escolhido não cobre as chaves de corrida, o que aumenta a memória (a medir contra o RN-33);
+    - o mixer fica mais complexo: a fala composta e o descarte na interrupção precisam de testes próprios.
+
 ---
 
 ## 6. Visão arquitetural
@@ -459,7 +491,7 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 2. **Assinar o código com a SignPath** (T064) e lançar a 0.1.1 assinada.
 3. **Validação de layout nos adaptadores novos:** conferir a versão do layout no AMS2, no ACC e no iRacing, que a publicam (RN-23).
 4. **Adaptadores do AMS2, do ACC e do iRacing,** quando as fontes oficiais estiverem disponíveis.
-5. **PRD-002 (mensagens de corrida):** decidir como montar frases dinâmicas com os números pt-BR (ADR-005), sem quebrar a prioridade do spotter na fila do mixer.
+5. **PRD-002 (mensagens de corrida):** decidido na ADR-009. Falta a SPEC-UI das chaves e o plano.
 
 ---
 
