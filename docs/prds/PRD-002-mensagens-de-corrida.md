@@ -126,7 +126,7 @@ As mensagens da linha saem em sequência, nessa ordem, e cada uma é uma mensage
 
 ### Geral
 
-- **RN-37:** As mensagens de corrida são detectadas a partir da telemetria do LMU, comparando cada frame com o estado anterior. A detecção não pode atrasar o spotter nem alocar memória por frame no caminho da telemetria (RN-30, RN-34, ADR-002). Valores que mudam por um só frame e voltam não geram mensagem.
+- **RN-37:** As mensagens de corrida são detectadas a partir da telemetria do LMU, comparando cada frame com o estado anterior. A detecção não pode atrasar o spotter nem alocar memória por frame no caminho da telemetria (RN-30, RN-34, ADR-002, ADR-009). Valores que mudam por um só frame e voltam não geram mensagem.
 - **RN-38:** As configurações têm uma chave geral "Mensagens de corrida" e uma chave por categoria: bandeiras e corrida; volta e posição; gaps; pit, combustível e energia. Mudanças valem na hora (RN-25). A chave geral desligada silencia todas as categorias sem mudar a escolha de cada uma.
 - **RN-39:** O `settings.json` ganha os campos das mensagens de corrida, com migração do formato anterior no carregamento (RN-25). Quem atualiza recebe tudo ligado.
 - **RN-40:** As mensagens de corrida seguem o silêncio geral do app:
@@ -163,8 +163,8 @@ As mensagens da linha saem em sequência, nessa ordem, e cada uma é uma mensage
 
 ### Voz e números
 
-- **RN-44:** As frases de corrida têm chaves próprias no catálogo (`race.*`), com variações por idioma (RN-13). Se o pacote escolhido não tem alguma chave de uma mensagem, a mensagem inteira toca com o pacote oficial do mesmo idioma. Nunca se misturam duas vozes na mesma mensagem. O spotter continua no pacote escolhido. O uso da reserva é registrado no log, como na RN-14.
-- **RN-45:** As frases dinâmicas são montadas com clipes pré-gerados do pacote (ADR-005). O leitor de números cobre, em pt-BR e en:
+- **RN-44:** As frases de corrida têm chaves próprias no catálogo (`race.*`), com variações por idioma (RN-13). Se o pacote escolhido não tem alguma chave de uma mensagem, a mensagem inteira toca com o pacote oficial do mesmo idioma. Nunca se misturam duas vozes na mesma mensagem. O spotter continua no pacote escolhido. O uso da reserva é registrado no log, como na RN-14 (ADR-009).
+- **RN-45:** As frases dinâmicas são montadas com clipes pré-gerados do pacote (ADR-005, ADR-009). O leitor de números cobre, em pt-BR e en:
   - **Tempo de volta:** minutos, segundos e décimos ("1 minuto, 32 e 4"); abaixo de 1 minuto, só segundos e décimos.
   - **Delta e gap:** em décimos até 0,9 s ("três décimos"), e em segundos e décimos a partir de 1 s ("1 e 2").
   - **Posição:** "P" e o número, de 1 a 104.
@@ -447,7 +447,7 @@ flowchart LR
     PK[Pacote de voz: race.* e números] --> FQ
 ```
 
-Onde o detector roda e como a frase dinâmica é montada sem alocar ficam para uma decisão de arquitetura antes do plano (seção 16).
+O detector e o agendador rodam na thread de telemetria, depois do spotter, e a mensagem entra no mixer como uma fala de vários clipes (ADR-009).
 
 ## 14. Restrições e premissas
 
@@ -465,12 +465,12 @@ Onde o detector roda e como a frase dinâmica é montada sem alocar ficam para u
 | Risco | Frase dinâmica soar picotada (clipes concatenados) | Clipes gerados na mesma voz e normalização (RN-18); ouvir pelo PackTool antes de fechar os pacotes |
 | Risco | Campo do LMU com semântica diferente da esperada (ex.: estado do safety car, energia virtual) | Gravação `.rsrec` de corrida real com safety car antes de fechar as regras; roteiro manual |
 | Risco | Consumo médio errado em corrida com safety car ou pit | RN-53 exclui essas voltas; cenário CA-53 |
-| Dependência | Decisão de arquitetura sobre o detector e a montagem das frases (ADR-005 só cobre frase fixa) | Nova ADR antes do plano |
+| Dependência | Decisão de arquitetura sobre o detector e a montagem das frases (ADR-005 só cobre frase fixa) | Resolvida na ADR-009 |
 | Dependência | Gravações de telemetria de corrida no LMU (multiclasse, safety car, corrida por tempo) | Mantenedor grava com o `rsrecorder` |
 
 ## 16. Questões em aberto
 
-- [ ] Arquitetura: o detector roda na thread de telemetria, sem alocar, ou numa thread própria com um snapshot do scoring? Como a frase dinâmica (sequência de clipes) entra no mixer sem alocar? Nova ADR (ADR-009) antes do plano. — *responsável: Alexsir-Wolf*
+- [x] Arquitetura: onde o detector roda e como a frase dinâmica entra no mixer sem alocar. Decidido na ADR-009 (thread de telemetria, fala de vários clipes no mixer). — *responsável: Alexsir-Wolf*
 - [ ] Validade de 5 s (RN-42) e limiares de 0,2 s (RN-50) e de 3 voltas (RN-54): confirmar ou ajustar depois do primeiro teste no jogo. — *responsável: Alexsir-Wolf*
 - [ ] Interface: em qual página entram as chaves (página nova "Mensagens de corrida" ou seção na página Spotter)? Atualizar a SPEC-UI antes do plano. — *responsável: Alexsir-Wolf*
 
