@@ -53,7 +53,8 @@ Informar o piloto por voz, em pt-BR e sem tirar os olhos da pista, sobre bandeir
 - Prioridade sobre as mensagens de corrida: o spotter sempre primeiro, com validade e descarte de mensagens velhas.
 - Leitor de números em pt-BR e en para tempos, deltas, gaps, posições e contagens.
 - Novas chaves no catálogo de frases e nos pacotes oficiais (Faber pt-BR e Joe en), com os clipes de números.
-- Configurações: chave geral e uma chave por categoria, com textos em pt-BR e en.
+- Configurações: chave geral e uma chave por categoria, numa página própria da janela, com textos em pt-BR e en.
+- Histórico do Painel com as mensagens de corrida faladas e aviso na página Voz e idioma quando a voz oficial é usada como reserva.
 
 ### 4.2. Fora do escopo
 
@@ -163,7 +164,7 @@ As mensagens da linha saem em sequência, nessa ordem, e cada uma é uma mensage
 
 ### Voz e números
 
-- **RN-44:** As frases de corrida têm chaves próprias no catálogo (`race.*`), com variações por idioma (RN-13). Se o pacote escolhido não tem alguma chave de uma mensagem, a mensagem inteira toca com o pacote oficial do mesmo idioma. Nunca se misturam duas vozes na mesma mensagem. O spotter continua no pacote escolhido. O uso da reserva é registrado no log, como na RN-14 (ADR-009).
+- **RN-44:** As frases de corrida têm chaves próprias no catálogo (`race.*`), com variações por idioma (RN-13). Se o pacote escolhido não tem alguma chave de uma mensagem, a mensagem inteira toca com o pacote oficial do mesmo idioma. Nunca se misturam duas vozes na mesma mensagem. O spotter continua no pacote escolhido. O uso da reserva é registrado no log, como na RN-14, e a página Voz e idioma avisa que as mensagens de corrida usam a voz oficial (ADR-009).
 - **RN-45:** As frases dinâmicas são montadas com clipes pré-gerados do pacote (ADR-005, ADR-009). O leitor de números cobre, em pt-BR e en:
   - **Tempo de volta:** minutos, segundos e décimos ("1 minuto, 32 e 4"); abaixo de 1 minuto, só segundos e décimos.
   - **Delta e gap:** em décimos até 0,9 s ("três décimos"), e em segundos e décimos a partir de 1 s ("1 e 2").
@@ -217,6 +218,10 @@ As mensagens da linha saem em sequência, nessa ordem, e cada uma é uma mensage
   - ao entrar no pit lane com o limitador desligado: "Limitador!", uma vez por entrada;
   - ao sair do pit lane com o limitador ligado, depois de 3 s: "Limitador ligado".
 
+### Interface
+
+- **RN-56:** As mensagens de corrida faladas entram no histórico de avisos do Painel, junto com as do spotter, marcadas como de corrida e com o texto da variação tocada (por exemplo, "P5 na classe"). Mensagens descartadas (RN-42) não entram.
+
 ## 9. Critérios de aceite
 
 Os cenários são validados com replays de telemetria (`.rsrec`) ou memória sintética do LMU, e os que dependem do jogo também pelo roteiro manual.
@@ -263,12 +268,19 @@ Funcionalidade: Prioridade do spotter
     Então ela toca inteira com o pacote oficial pt-BR
     E o aviso do spotter continua com o pacote escolhido
     E o uso da reserva é registrado no log
+    E a página Voz e idioma avisa que as mensagens de corrida usam a voz oficial pt-BR
 
   Cenário [CA-39]: Ordem de prioridade entre mensagens
     Dado que, na mesma passagem pela linha, há tempo de volta, gaps e "Box nesta volta" pendentes (RN-43)
     E uma bandeira amarela acontece logo depois
     Quando as mensagens tocam
     Então a ordem é: amarela, "Box nesta volta", tempo de volta, gaps
+
+  Cenário [CA-58]: Histórico do Painel com mensagens de corrida
+    Dado que o piloto ouviu "Amarela no setor 2" e a mensagem do tempo de volta foi descartada pela validade (RN-56, RN-42)
+    Quando ele abre o Painel
+    Então o histórico mostra "Amarela no setor 2" marcada como mensagem de corrida, junto com os avisos do spotter
+    E a mensagem descartada não aparece
 
 Funcionalidade: Números falados
 
@@ -472,7 +484,7 @@ O detector e o agendador rodam na thread de telemetria, depois do spotter, e a m
 
 - [x] Arquitetura: onde o detector roda e como a frase dinâmica entra no mixer sem alocar. Decidido na ADR-009 (thread de telemetria, fala de vários clipes no mixer). — *responsável: Alexsir-Wolf*
 - [ ] Validade de 5 s (RN-42) e limiares de 0,2 s (RN-50) e de 3 voltas (RN-54): confirmar ou ajustar depois do primeiro teste no jogo. — *responsável: Alexsir-Wolf*
-- [ ] Interface: em qual página entram as chaves (página nova "Mensagens de corrida" ou seção na página Spotter)? Atualizar a SPEC-UI antes do plano. — *responsável: Alexsir-Wolf*
+- [x] Interface: página nova "Corrida" na navegação, histórico no Painel e aviso em Voz e idioma. Decidido na SPEC-UI-002. — *responsável: Alexsir-Wolf*
 
 ## 17. Referências
 

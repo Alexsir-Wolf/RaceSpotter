@@ -12,6 +12,8 @@
 > **Data:** 2026-12-01
 > **Status:** Em revisão
 
+> As mensagens de corrida (PRD-002) acrescentam a página Corrida (UI-07) e estados novos no Painel e em Voz e idioma: ver `SPEC-UI-002-mensagens-de-corrida.md`.
+
 ---
 
 ## 1. Contexto de interface
