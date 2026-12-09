@@ -13,6 +13,8 @@
 > **Status:** Em revisão
 
 > As mensagens de corrida (PRD-002) acrescentam a página Corrida (UI-07) e estados novos no Painel e em Voz e idioma: ver `SPEC-UI-002-mensagens-de-corrida.md`.
+>
+> Os pacotes de voz de terceiros (PRD-003) acrescentam a tela Criar pacote (UI-08) e estados novos em Voz e idioma: ver `SPEC-UI-003-pacotes-de-voz-de-terceiros.md`.
 
 ---
 
@@ -219,6 +221,12 @@ O ícone do tray acompanha o tema da barra de tarefas (claro ou escuro).
 | Sem pacotes | `UI-05.semPacotes` | Nenhum `.rspack` encontrado | "Nenhum pacote encontrado. Coloque arquivos .rspack em: {pastas}" | Código |
 | Pacote inválido | `UI-05.pacoteInvalido` | Pacote rejeitado na validação | Indicação do pacote rejeitado e do que falta | **Derivado do PRD (CA-15), não implementado na tela** |
 | Voz reserva na corrida | `UI-05.vozReservaCorrida` | Pacote sem as frases de corrida (PRD-002) | Ver SPEC-UI-002 | Derivado do PRD-002 (RN-44) |
+| Confirmar remoção | `UI-05.confirmarRemocao` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (RN-67) |
+| Pacote instalado | `UI-05.pacoteInstalado` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (RN-65) |
+| Instalação recusada | `UI-05.instalacaoRecusada` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (RN-65, RN-66) |
+| Confirmar substituição | `UI-05.confirmarSubstituicao` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (RN-66) |
+| Frase da reserva | `UI-05.fraseReserva` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (RN-68) |
+| Recarregando | `UI-05.recarregando` | Gestão de pacotes de terceiros (PRD-003) | Ver SPEC-UI-003 | Derivado do PRD-003 (ADR-010) |
 
 ---
 

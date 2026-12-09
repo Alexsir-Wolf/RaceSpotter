@@ -298,6 +298,42 @@ Os demais atributos (segurança, disponibilidade, observabilidade) ficam no padr
     - o pacote oficial do idioma fica carregado junto quando o pacote escolhido não cobre as chaves de corrida, o que aumenta a memória (a medir contra o RN-33);
     - o mixer fica mais complexo: a fala composta e o descarte na interrupção precisam de testes próprios.
 
+### ADR-010: Montagem de pacotes no Audio, compartilhada pelo app e pelo PackTool, com MP3 por NLayer
+
+- **Contexto:** o PRD-003 leva a montagem de pacotes para dentro do app: o usuário entrega WAV ou MP3, e o app normaliza, codifica e grava o `.rspack` (RN-60 a RN-64). Hoje o processamento (leitura de WAV, reamostragem, corte de silêncio, LUFS) é `internal` do PackTool, e só o codificador Opus está no Audio. O app passa a abrir pacotes de outras pessoas, então o carregamento precisa resistir a arquivo hostil (RN-69). E a montagem não pode atrasar o spotter (RN-62, RN-30).
+- **Decisão:**
+  - **Montagem no Audio (`RaceSpotter.Audio.Packs.Building`):** o `PackBuilder` recebe a pasta, as opções do pacote (nome, idioma, tipo, rádio, autor, licença, crédito) e o conjunto de chaves válidas, e devolve o relatório (cobertura e arquivos ignorados com o motivo). Leitura de WAV, reamostragem, corte de silêncio e LUFS saem do PackTool para cá, como estão. O PackTool passa a chamar o `PackBuilder`, e os dois geram o mesmo pacote. O Audio continua dependendo só do Core: as chaves válidas chegam como parâmetro, e quem compõe o catálogo é o Runtime.
+  - **Um arquivo por vez:** cada áudio é decodificado, processado, codificado em Opus e gravado na entrada do zip antes do próximo. A memória fica em um clipe (até 15 s), não no pacote inteiro.
+  - **MP3 com NLayer (MIT, C# puro, sem dependências):** decodifica para float. É código gerenciado, sem reflexão, compatível com NativeAOT.
+  - **Execução:** uma `Thread` dedicada em `BelowNormal`, com `CancellationToken` e progresso por arquivo, criada pelo Runtime (`VoicePackManager`). Nunca usa a thread de telemetria nem a de áudio. Alocar é permitido, porque está fora do caminho crítico.
+  - **Gravação atômica:** o pacote é escrito em `<id>.rspack.partial` na pasta do usuário e renomeado para `<id>.rspack` com `File.Move(overwrite)` ao terminar. O carregamento só enumera `*.rspack`, e o `.partial` é apagado no cancelamento, na falha e na próxima abertura do app.
+  - **Manifesto continua no formato 1:** `author`, `license` e `credit` entram como campos opcionais. O `System.Text.Json` ignora campos desconhecidos, então um app antigo carrega um pacote novo sem os textos. Não há migração.
+  - **Oficial ou de terceiro, pela pasta:** pacotes em `AppContext.BaseDirectory\packs` são oficiais; os de `%APPDATA%\RaceSpotter\packs` são de terceiros. Os ids dos oficiais ficam reservados. O id de um pacote montado é `user-` mais o nome em minúsculas, sem acento, com hífen no lugar de espaço.
+  - **Gestão no Runtime (`VoicePackManager`):** instalar (valida antes de copiar), remover, montar, exportar roteiro e recarregar os pacotes sem reiniciar o app. A recarga reaproveita o carregamento em segundo plano que já existe e mantém o pacote escolhido, ou cai no oficial do idioma (RN-67).
+  - **Carregamento defensivo (`VoicePack.Load`):** antes de ler qualquer clipe, valida o tamanho do `.rspack` (200 MB), o tamanho descompactado declarado de cada entrada (10 MB, conferido também durante a leitura) e os caminhos do manifesto (sem raiz, sem `..`, resolvidos dentro da pasta no pacote em pasta). Recusa um clipe acima de 15 s depois de decodificado. Vale para todos os pacotes, oficiais e de terceiros.
+  - **Roteiro (no Localization):** a geração do CSV sai do PackTool para o `PhraseCatalog`, que já conhece as chaves e os textos. O PackTool e o app usam a mesma função.
+- **Justificativa:**
+  - Uma só implementação da montagem evita que o pacote do app e o do PackTool divirjam em volume ou corte. O Audio já tem o Opus e o decodificador, então é o lugar natural.
+  - O NLayer funciona igual em toda máquina. O decodificador do Windows (Media Foundation) não existe nas edições N sem o Media Feature Pack, exigiria COM novo e daria resultados diferentes na CI e no usuário.
+  - Processar um arquivo por vez limita a memória de pico, o que importa porque a montagem pode rodar com o jogo aberto (RN-33).
+  - Renomear no fim garante que o carregamento nunca veja um pacote pela metade.
+  - Manter o formato 1 evita migração e deixa pacotes novos funcionarem em versões antigas.
+- **Alternativas consideradas:**
+  - **Media Foundation para MP3:** descartada pelas edições N do Windows e pelo COM a mais.
+  - **Publicar o PackTool na release, sem montagem no app:** descartada pelo PRD-003. Continua exigindo linha de comando.
+  - **Montagem num projeto novo (`RaceSpotter.Packs`):** descartada. Separaria o Opus e o decodificador do resto do áudio sem ganho de dependência.
+  - **Manifesto no formato 2:** descartado. Os campos novos são opcionais e não mudam o significado dos antigos.
+  - **Marcar o pacote como de terceiro no manifesto:** descartado. Qualquer um poderia declarar o próprio pacote como oficial. A pasta é decidida pelo instalador do app.
+- **Consequências:**
+  - **Positivas:**
+    - o app e o PackTool geram pacotes iguais;
+    - pacotes de terceiros funcionam em qualquer edição do Windows;
+    - o carregamento fica protegido contra pacote hostil também para os oficiais.
+  - **Negativas:**
+    - o NLayer entra como dependência nova (licença no `THIRD-PARTY-NOTICES.md`) e aumenta o executável;
+    - o código de processamento do PackTool muda de projeto e precisa de testes próprios no Audio, que hoje não existem;
+    - a recarga de pacotes, que hoje só acontece quando a saída de áudio muda de taxa, passa a ser disparada pelo usuário. Ela troca a tabela de frases enquanto o spotter pode estar falando, e precisa de teste para isso.
+
 ---
 
 ## 6. Visão arquitetural
@@ -491,7 +527,8 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 2. **Assinar o código com a SignPath** (T064) e lançar a 0.1.1 assinada.
 3. **Validação de layout nos adaptadores novos:** conferir a versão do layout no AMS2, no ACC e no iRacing, que a publicam (RN-23).
 4. **Adaptadores do AMS2, do ACC e do iRacing,** quando as fontes oficiais estiverem disponíveis.
-5. **PRD-002 (mensagens de corrida):** decidido na ADR-009. Falta a SPEC-UI das chaves e o plano.
+5. **PRD-002 (mensagens de corrida):** decidido na ADR-009, com SPEC-UI-002 e PLAN-002.
+6. **PRD-003 (pacotes de voz de terceiros):** decidido na ADR-010, com SPEC-UI-003 e PLAN-003.
 
 ---
 
