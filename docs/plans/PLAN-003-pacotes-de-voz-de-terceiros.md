@@ -107,7 +107,7 @@ A recusa lança `InvalidDataException` com o motivo, que o `SpotterService` já 
 
 #### T-02 — PackBuilder no Audio, usado pelo PackTool
 
-- **Status:** Em andamento
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Implementa:** RN-59, RN-61
@@ -134,6 +134,8 @@ Refactor em duas etapas na mesma tarefa (expandir e migrar):
 
 **Riscos / pontos de atenção:**
 - O processamento não tinha testes no PackTool. Escrever os testes de caracterização antes de mover o código.
+
+**Nota de execução:** os WAVs de origem do Faber não estão no repositório. Sobre os clipes decodificados do pacote atual, o PackTool antigo e o novo geram entradas idênticas byte a byte (conferido à mão). O teste da CI remonta a partir desses clipes: aplica ±0,5 LU aos clipes sem limitador e, nos que passam de −1 dBFS depois do Opus, aceita até 1,5 LU mais baixo, porque o limitador corta de novo a cada geração (R-01 e R-03 da REVIEW-T-02-PLAN-003-2026-12-08).
 
 ---
 
