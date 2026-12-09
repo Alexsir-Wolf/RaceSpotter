@@ -230,21 +230,7 @@ public sealed class SpotterService : IDisposable
 
     private void LoadPacks(int sampleRate)
     {
-        var packs = new List<VoicePack>();
-        foreach (var folder in PackFolders.Where(Directory.Exists))
-        {
-            foreach (var file in Directory.EnumerateFiles(folder, "*.rspack"))
-            {
-                try
-                {
-                    packs.Add(VoicePack.Load(file, sampleRate));
-                }
-                catch (Exception ex) when (ex is InvalidDataException or IOException)
-                {
-                    Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
-                }
-            }
-        }
+        var packs = LoadPacksFrom(PackFolders, sampleRate);
 
         if (sampleRate != _sampleRate)
         {
@@ -254,6 +240,31 @@ public sealed class SpotterService : IDisposable
         Packs = packs;
         ApplyProfile();
         PacksLoaded?.Invoke();
+    }
+
+    /// <summary>
+    /// Carrega os <c>.rspack</c> das pastas. Um pacote recusado (inválido, grande demais ou com caminho fora da raiz,
+    /// RN-69) vai para o log com o motivo e não impede os outros de carregar.
+    /// </summary>
+    internal static List<VoicePack> LoadPacksFrom(IEnumerable<string> folders, int sampleRate)
+    {
+        var packs = new List<VoicePack>();
+        foreach (var folder in folders.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*.rspack"))
+            {
+                try
+                {
+                    packs.Add(VoicePack.Load(file, sampleRate));
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
+                }
+            }
+        }
+
+        return packs;
     }
 
     /// <summary>

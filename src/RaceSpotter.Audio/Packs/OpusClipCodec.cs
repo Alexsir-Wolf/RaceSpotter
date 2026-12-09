@@ -20,6 +20,7 @@ public static class OpusClipCodec
     private const byte Version = 1;
     private const int HeaderSize = 4 + 1 + 4 + 4 + 4 + 4;
     private const int MaxPacketBytes = 1275;
+    private const int MaxFrameSize = 5760; // 120 ms, o maior quadro do Opus
     private static readonly byte[] Magic = "RSOP"u8.ToArray();
 
     /// <summary>Codifica amostras mono a 48 kHz. Usado pelo PackTool.</summary>
@@ -74,9 +75,15 @@ public static class OpusClipCodec
         var frameSize = BinaryPrimitives.ReadInt32LittleEndian(data[9..]);
         var total = BinaryPrimitives.ReadInt32LittleEndian(data[13..]);
         var preSkip = BinaryPrimitives.ReadInt32LittleEndian(data[17..]);
-        if (rate != SampleRate || frameSize <= 0 || total <= 0 || preSkip < 0)
+        if (rate != SampleRate || frameSize <= 0 || frameSize > MaxFrameSize || total <= 0 || preSkip < 0)
         {
             throw new InvalidDataException("Cabeçalho de clipe inválido.");
+        }
+
+        // Conferido no cabeçalho, antes de alocar: um clipe hostil não reserva memória para horas de áudio (RN-69).
+        if (total > VoicePackLimits.MaxClipSeconds * SampleRate)
+        {
+            throw new InvalidDataException($"Clipe com mais de {VoicePackLimits.MaxClipSeconds} s.");
         }
 
         var decoder = OpusCodecFactory.CreateDecoder(SampleRate, 1);
