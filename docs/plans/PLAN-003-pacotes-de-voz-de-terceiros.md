@@ -77,7 +77,8 @@ graph TD
 
 #### T-01 — Carregamento defensivo de pacotes
 
-- **Status:** Concluído
+- **Status:** Bloqueado
+- **Bloqueio:** R-01 (REVIEW-T-01-PLAN-003-2026-12-08)
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Implementa:** RN-69
