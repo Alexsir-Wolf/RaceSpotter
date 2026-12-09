@@ -10,8 +10,4 @@
     <ProjectReference Include="..\..\src\RaceSpotter.Localization\RaceSpotter.Localization.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <InternalsVisibleTo Include="RaceSpotter.Audio.Tests" />
-  </ItemGroup>
-
 </Project>

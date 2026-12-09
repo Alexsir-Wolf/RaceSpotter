@@ -1,5 +1,5 @@
 using RaceSpotter.Localization;
-using RaceSpotter.PackTool;
+using RaceSpotter.Audio.Packs.Building;
 
 namespace RaceSpotter.Audio.Tests;
 
@@ -37,7 +37,6 @@ public class PhraseCatalogTests
     }
 }
 
-[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 public class AudioProcessingTests
 {
     private const int Rate = 48_000;

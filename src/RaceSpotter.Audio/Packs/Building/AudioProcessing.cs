@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 
-namespace RaceSpotter.PackTool;
+namespace RaceSpotter.Audio.Packs.Building;
 
 /// <summary>Leitura e escrita de WAV (PCM 16/24/32 bits ou float32, qualquer número de canais → mono).</summary>
-internal static class WavFile
+public static class WavFile
 {
     /// <summary>Grava WAV PCM 16 bits mono.</summary>
     public static void WriteMono16(string path, ReadOnlySpan<float> samples, int sampleRate)
@@ -97,8 +97,8 @@ internal static class WavFile
     }
 }
 
-/// <summary>Processamento offline (fora do app): reamostragem, corte de silêncio e loudness.</summary>
-internal static class AudioProcessing
+/// <summary>Processamento da montagem de pacotes (fora do caminho crítico): reamostragem, corte de silêncio e loudness (ADR-010).</summary>
+public static class AudioProcessing
 {
     /// <summary>Reamostragem por sinc janelada (Lanczos, a = 16). Lenta, mas é offline e preserva a voz.</summary>
     public static float[] Resample(float[] input, int fromRate, int toRate)

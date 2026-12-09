@@ -1,11 +1,9 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
-using System.Text.RegularExpressions;
 using RaceSpotter.Audio.Packs;
+using RaceSpotter.Audio.Packs.Building;
 using RaceSpotter.Localization;
-using RaceSpotter.PackTool;
 
 [assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
 
@@ -44,7 +42,9 @@ static int Usage()
               Com python.exe, usa o pacote piper-tts (python -m piper), necessário para vozes novas.
 
           packtool build    <pasta-wav> <saida.rspack> --id <id> --nome <nome> --idioma <pt-BR> --tipo <tts|human> [--radio-gravado] [--versao 1.0.0]
-              Converte para 48 kHz, corta silêncio, normaliza a −16 LUFS, codifica em Opus e monta o pacote.
+                            [--autor <texto>] [--licenca <texto>] [--credito <texto>]
+              Converte para 48 kHz, corta silêncio, normaliza a −16 LUFS, codifica em Opus e monta o pacote
+              (a mesma montagem do app). Arquivos com chave fora do catálogo são ignorados.
 
           packtool validate <pacote.rspack>
               Confere a cobertura do pacote contra o catálogo.
@@ -199,78 +199,53 @@ static int Tts(string locale, string piper, string model, string outDir, double 
 
 static int Build(string wavDir, string output, string[] options)
 {
-    var id = Required(options, "--id");
-    var manifestLocale = Required(options, "--idioma");
-    var type = Required(options, "--tipo") switch
+    var packOptions = new PackBuildOptions
     {
-        "tts" => VoicePackType.Tts,
-        "human" => VoicePackType.Human,
-        var other => throw new ArgumentException($"Tipo inválido: {other} (use tts ou human)."),
+        Id = Required(options, "--id"),
+        Name = Option(options, "--nome", Required(options, "--id")),
+        Locale = Required(options, "--idioma"),
+        Type = Required(options, "--tipo") switch
+        {
+            "tts" => VoicePackType.Tts,
+            "human" => VoicePackType.Human,
+            var other => throw new ArgumentException($"Tipo inválido: {other} (use tts ou human)."),
+        },
+        Version = Option(options, "--versao", "1.0.0"),
+        RadioPrerendered = options.Contains("--radio-gravado"),
+        Normalize = !options.Contains("--sem-normalizar"),
+        Author = Option<string?>(options, "--autor", null),
+        License = Option<string?>(options, "--licenca", null),
+        Credit = Option<string?>(options, "--credito", null),
     };
 
-    var pattern = new Regex(@"^(?<key>.+)_(?<n>\d+)\.wav$", RegexOptions.IgnoreCase);
-    var files = Directory.GetFiles(wavDir, "*.wav")
-        .Select(path => (path, match: pattern.Match(Path.GetFileName(path))))
-        .Where(x => x.match.Success)
-        .OrderBy(x => x.match.Groups["key"].Value, StringComparer.Ordinal)
-        .ThenBy(x => int.Parse(x.match.Groups["n"].Value, CultureInfo.InvariantCulture))
-        .ToList();
-    if (files.Count == 0)
+    PackBuildReport report;
+    try
     {
-        throw new ArgumentException($"Nenhum WAV no formato <chave>_<n>.wav em {wavDir}.");
+        using var stream = File.Create(output);
+        report = PackBuilder.Build(wavDir, packOptions, PhraseCatalog.Spotter.Keys, stream);
     }
-
-    var normalize = !options.Contains("--sem-normalizar");
-    var phrases = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-    if (File.Exists(output))
+    catch
     {
-        File.Delete(output);
-    }
-
-    using (var zip = ZipFile.Open(output, ZipArchiveMode.Create))
-    {
-        foreach (var (path, match) in files)
+        // Não deixa um zip pela metade com o nome do pacote.
+        if (File.Exists(output))
         {
-            var key = match.Groups["key"].Value;
-            var (samples, rate) = WavFile.ReadMono(path);
-            var audio = AudioProcessing.Resample(samples, rate, OpusClipCodec.SampleRate);
-            audio = AudioProcessing.TrimSilence(audio, OpusClipCodec.SampleRate);
-            if (normalize)
-            {
-                audio = AudioProcessing.Normalize(audio, targetLufs: -16);
-            }
-
-            var entryName = Path.ChangeExtension(Path.GetFileName(path), ".rsop");
-            using (var stream = zip.CreateEntry(entryName, CompressionLevel.NoCompression).Open())
-            {
-                stream.Write(OpusClipCodec.Encode(audio));
-            }
-
-            if (!phrases.TryGetValue(key, out var list))
-            {
-                phrases[key] = list = [];
-            }
-
-            list.Add(entryName);
-            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{entryName}: {audio.Length / (double)OpusClipCodec.SampleRate:F2} s"));
+            File.Delete(output);
         }
 
-        var manifest = new VoicePackManifest
-        {
-            Id = id,
-            Name = Option(options, "--nome", id),
-            Locale = manifestLocale,
-            Type = type,
-            Version = Option(options, "--versao", "1.0.0"),
-            RadioPrerendered = options.Contains("--radio-gravado"),
-            Phrases = phrases.ToDictionary(p => p.Key, p => p.Value.ToArray(), StringComparer.Ordinal),
-        };
-
-        using var manifestStream = zip.CreateEntry("pack.json").Open();
-        manifestStream.Write(manifest.ToJson());
+        throw;
     }
 
-    Console.WriteLine($"Pacote criado: {Path.GetFullPath(output)} ({new FileInfo(output).Length / 1024.0:F0} KB, {files.Count} áudios)");
+    foreach (var clip in report.Clips)
+    {
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{clip.Entry}: {clip.Duration.TotalSeconds:F2} s"));
+    }
+
+    foreach (var file in report.Skipped)
+    {
+        Console.WriteLine($"  ignorado: {Path.GetFileName(file.SourceFile)} ({file.Reason})");
+    }
+
+    Console.WriteLine($"Pacote criado: {Path.GetFullPath(output)} ({new FileInfo(output).Length / 1024.0:F0} KB, {report.Clips.Count} áudios)");
     return Validate(output);
 }
 

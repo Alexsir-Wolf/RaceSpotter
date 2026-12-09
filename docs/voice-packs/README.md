@@ -41,7 +41,10 @@ O `build` faz o tratamento do áudio:
 - corta o silêncio do início e do fim, para o aviso sair na hora;
 - normaliza para −16 LUFS (ITU-R BS.1770), com pico de no máximo −1 dBFS;
 - codifica em Opus;
+- ignora o arquivo cuja chave não está no catálogo e o lista no fim;
 - valida a cobertura contra o catálogo.
+
+O tratamento fica no `PackBuilder` (`RaceSpotter.Audio.Packs.Building`), o mesmo que o app usa para montar pacotes de terceiros (ADR-010). Por isso o PackTool e o app geram o mesmo pacote. `--autor`, `--licenca` e `--credito` gravam no `pack.json` os textos opcionais que o app exibe (RN-59).
 
 > **Acentos:** o PackTool envia o texto ao Python em UTF-8 e define `PYTHONUTF8=1`. Sem isso, o Python no Windows lê a entrada em cp1252, "Três" vira "TrÃªs" e a voz fala errado. Isso foi detectado porque as frases acentuadas saíam com o dobro da duração.
 
