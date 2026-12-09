@@ -528,7 +528,7 @@ No LMU, a memória existe no menu, mas fica zerada, e os eventos só surgem na s
 3. **Validação de layout nos adaptadores novos:** conferir a versão do layout no AMS2, no ACC e no iRacing, que a publicam (RN-23).
 4. **Adaptadores do AMS2, do ACC e do iRacing,** quando as fontes oficiais estiverem disponíveis.
 5. **PRD-002 (mensagens de corrida):** decidido na ADR-009, com SPEC-UI-002 e PLAN-002.
-6. **PRD-003 (pacotes de voz de terceiros):** decidido na ADR-010. Falta a SPEC-UI-003 e o plano.
+6. **PRD-003 (pacotes de voz de terceiros):** decidido na ADR-010, com SPEC-UI-003 e PLAN-003.
 
 ---
 
