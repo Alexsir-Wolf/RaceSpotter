@@ -89,13 +89,17 @@ public class VoicePackSecurityTests
 
             using (var zip = ZipFile.OpenRead(path))
             {
-                Assert.Equal(1024, zip.GetEntry("mente.rsop")!.Length); // o cabeçalho mente de fato
+                var entry = zip.GetEntry("mente.rsop")!;
+                Assert.Equal(1024, entry.Length); // o cabeçalho mente de fato
+
+                // O .NET corta a descompressão no tamanho declarado: a entrada forjada entrega 1 KB, não 11 MB. A memória
+                // fica limitada pela checagem do cabeçalho, e a leitura limitada cobre fluxos que não cortam (teste abaixo).
+                using var stream = entry.Open();
+                Assert.Equal(1024, VoicePack.ReadBounded(stream, entry.Name).Length);
             }
 
-            var ex = Assert.Throws<InvalidDataException>(() => VoicePack.Load(path, Rate));
-
-            // A recusa é pelo tamanho (leitura limitada ou checagem da própria BCL), nunca por o conteúdo não ser .rsop.
-            Assert.DoesNotContain("formato .rsop", ex.Message, StringComparison.Ordinal);
+            // O que sobra (1 KB de zeros) não é um clipe: o pacote é recusado.
+            Assert.Throws<InvalidDataException>(() => VoicePack.Load(path, Rate));
         }
         finally
         {
