@@ -160,6 +160,8 @@ public sealed class PackBuilderTests : IDisposable
         Name = "Minha voz",
         Locale = "pt-BR",
         Type = VoicePackType.Human,
+        Version = "2.1.0",
+        RadioPrerendered = true,
         Author = "Fulana",
         License = "CC0",
         Credit = "Teste",
@@ -191,6 +193,8 @@ public sealed class PackBuilderTests : IDisposable
         Assert.Empty(report.Skipped);
         Assert.Equal(("user-minha-voz", "Minha voz", "pt-BR", VoicePackType.Human), (pack.Manifest.Id, pack.Manifest.Name, pack.Manifest.Locale, pack.Manifest.Type));
         Assert.Equal(("Fulana", "CC0", "Teste"), (pack.Manifest.Author, pack.Manifest.License, pack.Manifest.Credit));
+        // Rádio gravado repassado errado faz o app aplicar o efeito em dobro ou não aplicar (RN-61).
+        Assert.Equal(("2.1.0", true), (pack.Manifest.Version, pack.Manifest.RadioPrerendered));
 
         foreach (var clip in pack.Phrases.Values.SelectMany(c => c))
         {
@@ -261,6 +265,9 @@ public sealed class PackBuilderTests : IDisposable
 
         var rebuilt = VoicePack.Load(output, Rate);
 
+        // O Faber não tem rádio gravado: confere o outro valor do booleano repassado.
+        Assert.False(rebuilt.Manifest.RadioPrerendered);
+
         Assert.Equal(original.Manifest.Phrases.Keys.Order(StringComparer.Ordinal), rebuilt.Manifest.Phrases.Keys.Order(StringComparer.Ordinal));
         var unlimited = 0;
         foreach (var (key, files) in original.Manifest.Phrases)
@@ -280,8 +287,8 @@ public sealed class PackBuilderTests : IDisposable
                 else
                 {
                     // O Opus decodificado passa de −1 dBFS, e o limitador corta de novo a cada geração:
-                    // o clipe pode ficar mais baixo, nunca mais alto.
-                    Assert.True(after <= before + 0.5, $"{files[i]}: {before:F2} → {after:F2} LUFS");
+                    // o clipe pode ficar mais baixo, nunca mais alto. A maior perda medida foi 1,33 LU.
+                    Assert.InRange(after, before - 1.5, before + 0.5);
                 }
             }
         }
