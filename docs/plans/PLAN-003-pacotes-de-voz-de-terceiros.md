@@ -77,7 +77,7 @@ graph TD
 
 #### T-01 — Carregamento defensivo de pacotes
 
-- **Status:** Em andamento
+- **Status:** Concluído
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Implementa:** RN-69
