@@ -56,6 +56,9 @@ public sealed class VoicePack
     {
         VoicePackLimits.CheckRelativePath(name);
         var full = Path.GetFullPath(Path.Combine(root, name));
+
+        // Defesa em profundidade: com o CheckRelativePath acima, nenhum nome aceito resolve para fora da raiz. Fica
+        // aqui para o caso de uma regra de caminho do Windows escapar da checagem textual.
         if (!full.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException($"Caminho inválido no pacote: {name}");
@@ -73,7 +76,7 @@ public sealed class VoicePack
     /// Lê no máximo <see cref="VoicePackLimits.MaxEntryBytes"/>, sem confiar no tamanho declarado no zip: uma entrada
     /// que declara 1 KB e descompacta mais que o limite é recusada no meio da leitura.
     /// </summary>
-    private static byte[] ReadBounded(Stream stream, string name)
+    internal static byte[] ReadBounded(Stream stream, string name)
     {
         using var buffer = new MemoryStream();
         var chunk = new byte[81_920];
@@ -99,6 +102,16 @@ public sealed class VoicePack
     {
         ArgumentNullException.ThrowIfNull(readFile);
         var manifest = VoicePackManifest.Parse(readFile("pack.json"));
+
+        // Todos os caminhos antes de ler o primeiro clipe (ADR-010): um pacote hostil é recusado sem decodificar nada.
+        foreach (var files in manifest.Phrases.Values)
+        {
+            foreach (var file in files)
+            {
+                VoicePackLimits.CheckRelativePath(file);
+            }
+        }
+
         var phrases = new Dictionary<string, AudioClip[]>(StringComparer.Ordinal);
 
         foreach (var (key, files) in manifest.Phrases)
@@ -111,7 +124,6 @@ public sealed class VoicePack
             var clips = new AudioClip[files.Length];
             for (var i = 0; i < files.Length; i++)
             {
-                VoicePackLimits.CheckRelativePath(files[i]);
                 var samples = OpusClipCodec.Decode(readFile(files[i]));
                 clips[i] = new AudioClip(key, samples, OpusClipCodec.SampleRate).ResampleTo(deviceSampleRate);
             }

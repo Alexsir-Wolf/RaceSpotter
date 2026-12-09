@@ -259,13 +259,23 @@ public sealed class SpotterService : IDisposable
                 }
                 catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
                 {
-                    Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
+                    Trace.TraceWarning($"Pacote ignorado ({file}): {ForLog(ex.Message)}");
                 }
             }
         }
 
         return packs;
     }
+
+    /// <summary>O motivo pode trazer nomes vindos do pacote: caracteres de controle viram <c>?</c> para não forjar linhas no log.</summary>
+    internal static string ForLog(string text) =>
+        string.Create(text.Length, text, static (span, source) =>
+        {
+            for (var i = 0; i < source.Length; i++)
+            {
+                span[i] = char.IsControl(source[i]) ? '?' : source[i];
+            }
+        });
 
     /// <summary>
     /// Aplica o perfil do jogo ativo (RN-26): opções do motor, chaves das frases (modo oval, três lado a lado) e a

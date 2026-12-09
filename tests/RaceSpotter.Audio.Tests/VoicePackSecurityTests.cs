@@ -41,7 +41,7 @@ public class VoicePackSecurityTests
     }
 
     [Fact]
-    public void CA_70_pacote_em_pasta_nao_le_fora_da_pasta()
+    public void CA_70_pacote_em_pasta_recusa_caminho_para_fora()
     {
         var root = TempDir();
         try
@@ -92,12 +92,125 @@ public class VoicePackSecurityTests
                 Assert.Equal(1024, zip.GetEntry("mente.rsop")!.Length); // o cabeçalho mente de fato
             }
 
-            Assert.Throws<InvalidDataException>(() => VoicePack.Load(path, Rate));
+            var ex = Assert.Throws<InvalidDataException>(() => VoicePack.Load(path, Rate));
+
+            // A recusa é pelo tamanho (leitura limitada ou checagem da própria BCL), nunca por o conteúdo não ser .rsop.
+            Assert.DoesNotContain("formato .rsop", ex.Message, StringComparison.Ordinal);
         }
         finally
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void Leitura_limitada_recusa_fluxo_acima_de_10_MB_sem_confiar_no_tamanho_declarado()
+    {
+        using var stream = new MemoryStream(new byte[VoicePackLimits.MaxEntryBytes + 1]);
+
+        var ex = Assert.Throws<InvalidDataException>(() => VoicePack.ReadBounded(stream, "mente.rsop"));
+
+        Assert.Contains("maior que 10 MB", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("mente.rsop", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Leitura_limitada_aceita_exatamente_10_MB()
+    {
+        using var stream = new MemoryStream(new byte[VoicePackLimits.MaxEntryBytes]);
+
+        Assert.Equal(VoicePackLimits.MaxEntryBytes, VoicePack.ReadBounded(stream, "limite.rsop").Length);
+    }
+
+    [Fact]
+    public void CA_70_rspack_acima_de_200_MB_e_recusado()
+    {
+        var path = TempFile();
+        try
+        {
+            using (var file = File.Create(path))
+            {
+                file.SetLength(VoicePackLimits.MaxPackBytes + 1);
+            }
+
+            var ex = Assert.Throws<InvalidDataException>(() => VoicePack.Load(path, Rate));
+
+            Assert.Contains("Pacote maior que 200 MB", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void CA_70_pacote_em_pasta_com_arquivo_acima_de_10_MB_e_recusado()
+    {
+        var root = TempDir();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(root, "grande.rsop"), new byte[VoicePackLimits.MaxEntryBytes + 1]);
+            File.WriteAllBytes(Path.Combine(root, "pack.json"), Manifest(("spotter.car_left", "grande.rsop")).ToJson());
+
+            var ex = Assert.Throws<InvalidDataException>(() => VoicePack.Load(root, Rate));
+
+            Assert.Contains("maior que 10 MB", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Caminhos_sao_validados_antes_de_ler_qualquer_clipe()
+    {
+        var manifest = Manifest(("spotter.car_left", "bom.rsop"), ("spotter.car_right", "../fora.rsop"));
+        var clip = OpusClipCodec.Encode(Sine(0.1));
+        var clipsRead = 0;
+
+        Assert.Throws<InvalidDataException>(() => VoicePack.Load(
+            name =>
+            {
+                if (name == "pack.json")
+                {
+                    return manifest.ToJson();
+                }
+
+                clipsRead++;
+                return clip;
+            },
+            Rate));
+
+        Assert.Equal(0, clipsRead);
+    }
+
+    [Fact]
+    public void Pacotes_oficiais_carregam_dentro_dos_limites()
+    {
+        var folder = OfficialPacksFolder();
+        var files = Directory.GetFiles(folder, "*.rspack");
+        Assert.NotEmpty(files);
+
+        foreach (var file in files)
+        {
+            var pack = VoicePack.Load(file, Rate);
+            Assert.NotEmpty(pack.Phrases);
+            Assert.All(pack.Phrases.Values.SelectMany(c => c), clip => Assert.True(clip.Duration.TotalSeconds < 3, $"{file}: {clip.Duration}"));
+        }
+    }
+
+    private static string OfficialPacksFolder()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "RaceSpotter.slnx")))
+            {
+                return Path.Combine(dir.FullName, "packs");
+            }
+        }
+
+        throw new DirectoryNotFoundException("Raiz do repositório não encontrada.");
     }
 
     [Fact]
@@ -148,6 +261,12 @@ public class VoicePackSecurityTests
         Assert.Throws<InvalidDataException>(() => VoicePackManifest.Parse("{ \"id\": "u8));
         Assert.Throws<InvalidDataException>(() => VoicePackManifest.Parse("""{ "format": 1 }"""u8)); // sem campos obrigatórios
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Caminho_vazio_e_recusado(string name) =>
+        Assert.Throws<InvalidDataException>(() => VoicePackLimits.CheckRelativePath(name));
 
     [Theory]
     [InlineData("pack.json")]
