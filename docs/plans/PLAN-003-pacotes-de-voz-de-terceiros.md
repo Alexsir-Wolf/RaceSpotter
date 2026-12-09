@@ -107,7 +107,7 @@ A recusa lança `InvalidDataException` com o motivo, que o `SpotterService` já 
 
 #### T-02 — PackBuilder no Audio, usado pelo PackTool
 
-- **Status:** Pendente
+- **Status:** Em andamento
 - **Complexidade:** Média
 - **Depende de:** nenhuma
 - **Implementa:** RN-59, RN-61
