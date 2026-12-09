@@ -39,6 +39,18 @@ public sealed record VoicePackManifest
     /// <summary>O efeito de rádio já vem gravado; se <c>false</c>, o app aplica em tempo real.</summary>
     public bool RadioPrerendered { get; init; }
 
+    /// <summary>Autor do pacote, em texto livre. Opcional e só exibido (RN-59).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Author { get; init; }
+
+    /// <summary>Licença declarada, em texto livre. Opcional e só exibida, sem verificação (RN-59).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? License { get; init; }
+
+    /// <summary>Crédito da voz ou da ferramenta, em texto livre. Opcional e só exibido (RN-59).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Credit { get; init; }
+
     /// <summary>Chave da frase → arquivos de variação dentro do pacote.</summary>
     public required Dictionary<string, string[]> Phrases { get; init; }
 
