@@ -266,7 +266,7 @@ Funcionalidade: Pacotes de voz de terceiros
 ### 11.1. Sistemas envolvidos
 
 - Sistema de arquivos local: a pasta escolhida pelo usuário (só leitura) e `%APPDATA%\RaceSpotter\packs` (escrita).
-- Decodificador de MP3 do Windows. A escolha da forma de decodificar fica para o ADR-010.
+- Decodificador de MP3 em C# puro, embutido no app (NLayer, ADR-010). Não depende do Windows.
 
 ### 11.2. Dados consumidos
 
@@ -291,7 +291,7 @@ flowchart LR
     L --> FS
 ```
 
-A montagem sai do PackTool e passa a ser uma biblioteca usada pelo app e pelo PackTool, para os dois gerarem o mesmo pacote. Onde ela mora, como o MP3 é decodificado e se o formato do manifesto muda de versão ficam para o ADR-010.
+A montagem sai do PackTool e passa a ser uma biblioteca usada pelo app e pelo PackTool, para os dois gerarem o mesmo pacote. O ADR-010 decide onde ela mora (Audio), o decodificador de MP3 (NLayer) e que o manifesto continua no formato 1.
 
 ## 14. Restrições e premissas
 
@@ -303,7 +303,7 @@ A montagem sai do PackTool e passa a ser uma biblioteca usada pelo app e pelo Pa
 
 | Tipo | Descrição | Mitigação / Plano |
 |------|-----------|-------------------|
-| Risco | A montagem no app aumenta o tamanho do binário (normalização LUFS, codificador Opus, MP3) | Medir o tamanho do publish antes e depois; o ADR-010 escolhe o decodificador de MP3 do Windows para não trazer biblioteca nova |
+| Risco | A montagem no app aumenta o tamanho do binário (normalização LUFS, codificador Opus, MP3) | Medir o tamanho do publish antes e depois. O decodificador de MP3 (NLayer) é pequeno e sem dependências (ADR-010) |
 | Risco | Um `.rspack` malicioso explora o carregamento (zip bomb, caminho fora da raiz) | Limites e validação de caminho (RN-69), com testes de pacote hostil (CA-70) |
 | Risco | Usuário distribui um pacote com voz sem licença | A licença é responsabilidade de quem instala (RN-58); o repositório nunca recebe pacotes de terceiros |
 | Risco | A montagem pesa na CPU durante a corrida | Prioridade baixa e medição do p99 com montagem rodando (CA-63) |
@@ -311,7 +311,7 @@ A montagem sai do PackTool e passa a ser uma biblioteca usada pelo app e pelo Pa
 
 ## 16. Questões em aberto
 
-- [ ] Onde mora a montagem (Audio, Runtime ou um projeto novo), como decodificar MP3 em NativeAOT e se o manifesto muda para o formato 2 — *responsável: ADR-010*
+- [x] Onde mora a montagem, como decodificar MP3 em NativeAOT e se o manifesto muda de formato — *resolvido no ADR-010: no Audio, com NLayer, formato 1 com campos opcionais*
 - [ ] Desenho da seção de gestão de pacotes em "Voz e idioma" e da janela de montagem — *responsável: SPEC-UI-003*
 
 ## 17. Referências
