@@ -312,6 +312,7 @@ A montagem sai do PackTool e passa a ser uma biblioteca usada pelo app e pelo Pa
 ## 16. Questões em aberto
 
 - [x] Onde mora a montagem, como decodificar MP3 em NativeAOT e se o manifesto muda de formato — *resolvido no ADR-010: no Audio, com NLayer, formato 1 com campos opcionais*
+- [ ] Teto para a quantidade de clipes ou para a duração somada de um pacote: um pacote pequeno pode citar o mesmo clipe milhares de vezes e esgotar a memória no carregamento (R-07 da REVIEW-T-01-PLAN-003-2026-12-08) — *responsável: Alexsir-Wolf*
 - [ ] Desenho da seção de gestão de pacotes em "Voz e idioma" e da janela de montagem — *responsável: SPEC-UI-003*
 
 ## 17. Referências

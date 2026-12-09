@@ -44,8 +44,21 @@ public sealed record VoicePackManifest
 
     public static VoicePackManifest Parse(ReadOnlySpan<byte> json)
     {
-        var manifest = JsonSerializer.Deserialize(json, VoicePackJsonContext.Default.VoicePackManifest)
-            ?? throw new InvalidDataException("pack.json vazio.");
+        VoicePackManifest? manifest;
+        try
+        {
+            manifest = JsonSerializer.Deserialize(json, VoicePackJsonContext.Default.VoicePackManifest);
+        }
+        catch (JsonException ex)
+        {
+            // Um pack.json malformado recusa só este pacote; quem carrega trata InvalidDataException (RN-69).
+            throw new InvalidDataException($"pack.json inválido: {ex.Message}", ex);
+        }
+
+        if (manifest is null)
+        {
+            throw new InvalidDataException("pack.json vazio.");
+        }
 
         if (manifest.Format != 1)
         {

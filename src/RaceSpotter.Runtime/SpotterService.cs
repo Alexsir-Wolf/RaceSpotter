@@ -230,21 +230,7 @@ public sealed class SpotterService : IDisposable
 
     private void LoadPacks(int sampleRate)
     {
-        var packs = new List<VoicePack>();
-        foreach (var folder in PackFolders.Where(Directory.Exists))
-        {
-            foreach (var file in Directory.EnumerateFiles(folder, "*.rspack"))
-            {
-                try
-                {
-                    packs.Add(VoicePack.Load(file, sampleRate));
-                }
-                catch (Exception ex) when (ex is InvalidDataException or IOException)
-                {
-                    Trace.TraceWarning($"Pacote ignorado ({file}): {ex.Message}");
-                }
-            }
-        }
+        var packs = LoadPacksFrom(PackFolders, sampleRate);
 
         if (sampleRate != _sampleRate)
         {
@@ -255,6 +241,41 @@ public sealed class SpotterService : IDisposable
         ApplyProfile();
         PacksLoaded?.Invoke();
     }
+
+    /// <summary>
+    /// Carrega os <c>.rspack</c> das pastas. Um pacote recusado (inválido, grande demais ou com caminho fora da raiz,
+    /// RN-69) vai para o log com o motivo e não impede os outros de carregar.
+    /// </summary>
+    internal static List<VoicePack> LoadPacksFrom(IEnumerable<string> folders, int sampleRate)
+    {
+        var packs = new List<VoicePack>();
+        foreach (var folder in folders.Where(Directory.Exists))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*.rspack"))
+            {
+                try
+                {
+                    packs.Add(VoicePack.Load(file, sampleRate));
+                }
+                catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    Trace.TraceWarning($"Pacote ignorado ({file}): {ForLog(ex.Message)}");
+                }
+            }
+        }
+
+        return packs;
+    }
+
+    /// <summary>O motivo pode trazer nomes vindos do pacote: caracteres de controle viram <c>?</c> para não forjar linhas no log.</summary>
+    internal static string ForLog(string text) =>
+        string.Create(text.Length, text, static (span, source) =>
+        {
+            for (var i = 0; i < source.Length; i++)
+            {
+                span[i] = char.IsControl(source[i]) ? '?' : source[i];
+            }
+        });
 
     /// <summary>
     /// Aplica o perfil do jogo ativo (RN-26): opções do motor, chaves das frases (modo oval, três lado a lado) e a
